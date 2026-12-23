@@ -2,14 +2,7 @@
 
 Send your Discord favorites as GIF attachments in iMessage. The Mac app reads your favorites from Discord and sends the links to your iPhone over Bluetooth. Your phone downloads the GIFs and saves them locally, so you can pick one in Messages even when your Mac is off.
 
-**Development status** · Build from source with Xcode. The full sync and send flow still needs testing on physical devices.
-
-## Install
-
-Open `GifRelay.xcodeproj` in Xcode and run **GifRelayMac** on a Mac running macOS 14 or later.
-
-1. For both **GifRelayPhone** and **GifRelayMessages**, choose the same Apple development team and enable the same App Group in **Signing & Capabilities**. The default is `group.com.cjbrandi.gifrelay`. If you use a different identifier, update the project-wide `GIFRELAY_APP_GROUP` build setting and both targets’ App Group settings.
-2. With your iPhone connected, run the **GifRelayPhone** scheme on iOS 17 or later. Xcode installs the Messages extension with the phone app.
+GifRelay requires macOS 14 or later and iOS 17 or later. The iPhone app includes the Messages picker.
 
 ## Send a GIF
 
@@ -33,13 +26,6 @@ Automatic detection recognizes Equibop, Vesktop, Legcord, ArmCord and Discord re
 
 The separate window reads GIF metadata from Equicord’s settings store or the Discord settings module. If settings are unavailable, open **GIFs → Favorites** in the separate window and retry. An empty result leaves the saved links unchanged. Refresh preserves all existing local files.
 
-## Offline Mac checks
+## Download limits
 
-With only Equibop running, these checks exercise discovery, the actual local Equibop cache and the secondary JavaScript reader with simulated settings. They do not launch a client or fetch media.
-
-```sh
-swiftc Tests/RunningClient.swift MacApp/DiscordDesktop.swift Shared/DiscordExport.swift MacApp/EquibopFavorites.swift Shared/GIFLibrary.swift -o /tmp/gr-client && /tmp/gr-client
-sh Tests/OfflineSync.sh  # Uses installed ffmpeg to generate local fixtures
-```
-
-Run `xcodegen generate` after changing `project.yml`.
+The iPhone accepts up to 2,000 GIFs and 768 MiB of saved media. Each download and converted GIF must fit within 20 MiB. Videos can be up to 30 seconds long. If a link expires, refresh your favorites on the Mac and sync again.

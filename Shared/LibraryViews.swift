@@ -14,12 +14,28 @@ struct RelayHeading: View {
 
     var body: some View {
         HStack(spacing: 13) {
-            Image(systemName: "photo.on.rectangle.angled")
-                .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(RelayTheme.mint)
-                .frame(width: 46, height: 46)
-                .background(RelayTheme.mint.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
-                .accessibilityHidden(true)
+            Canvas { context, size in
+                context.translateBy(x: 0.5, y: (size.height - 39) / 2)
+                let ink = Color(red: 0.125, green: 0.118, blue: 0.157)
+                let stroke = StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)
+                func card(x: CGFloat, y: CGFloat, color: Color) {
+                    let rect = CGRect(x: x, y: y, width: 33, height: 28)
+                    let path = Path(roundedRect: rect, cornerRadius: 8)
+                    context.fill(path, with: .color(color))
+                    context.stroke(path, with: .color(ink), style: stroke)
+                }
+                card(x: 2, y: 8, color: Color(red: 1, green: 0.714, blue: 0.824))
+                card(x: 10, y: 3, color: Color(red: 0.6, green: 0.478, blue: 1))
+                var arrow = Path()
+                arrow.move(to: CGPoint(x: 19, y: 17))
+                arrow.addLine(to: CGPoint(x: 34, y: 17))
+                arrow.move(to: CGPoint(x: 28, y: 11))
+                arrow.addLine(to: CGPoint(x: 34, y: 17))
+                arrow.addLine(to: CGPoint(x: 28, y: 23))
+                context.stroke(arrow, with: .color(ink), style: stroke)
+            }
+            .frame(width: 46, height: 46)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.title2.bold())
                 if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
