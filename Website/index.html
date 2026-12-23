@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GifRelay — Discord favorites in iMessage</title>
+<link rel="stylesheet" href="style.css">
+<header><a class="logo" href="#"><svg viewBox="0 0 46 40" aria-hidden="true"><rect x="2" y="8" width="33" height="28" rx="8" fill="#ffb6d2"/><rect x="10" y="3" width="33" height="28" rx="8" fill="#997aff"/><path d="M19 17h15m-6-6 6 6-6 6"/></svg>GifRelay</a><nav><a href="#how">How it works</a><a href="#faq">FAQ</a></nav><span class="status">In development</span></header>
+<main>
+<section class="hero">
+<div><h1>Discord GIFs<br> in <em>iMessage</em></h1>
+<p>Sync your favorites from your Mac once. Then pick a GIF in Messages and send it as an attachment, even with your Mac off.</p>
+<a class="cta" href="https://github.com/CJBrandi/GifRelay#install">Build from source <span>↗</span></a></div>
+<figure aria-label="Illustrated reaction gallery">
+<div class="deck">
+<svg class="art" viewBox="0 0 400 340" role="img" aria-label="Cat wearing sunglasses">
+<defs><path id="star" d="M0-26 Q3-3 21 0 Q3 3 0 26 Q-3 3-21 0 Q-3-3 0-26Z" fill="white"/></defs>
+<rect width="400" height="340" fill="var(--bg)" stroke="none"/>
+<g class="spark"><use href="#star" x="56" y="100"/><use href="#star" x="341" y="66"/><use href="#star" x="356" y="226"/></g>
+<g class="bob">
+<g id="cat" fill="#ffbb38">
+<path d="M84 370Q86 288 122 269Q40 238 86 145L94 52Q96 34 113 45L176 91Q201 85 227 91L292 46Q307 38 307 56L315 147Q365 245 274 272Q312 312 320 370"/>
+<path fill="#ff8362" stroke="none" d="M110 119L113 73 149 101ZM254 101L288 73 291 119Z"/>
+<path fill="#fff1ce" stroke="none" d="M139 360Q201 209 263 360"/>
+<path d="M178 93l3 19m20-23v26m21-22-3 19M94 221l-53-8m57 25-47 13m257-30 53-8m-57 25 47 13"/>
+<g class="glasses"><path fill="#201e28" d="M73 145H329L323 163Q316 216 260 208Q223 205 213 166Q200 157 187 166Q173 218 119 207Q87 201 79 163Z"/>
+<path stroke="white" stroke-width="8" d="M109 180l19-20m0 30 28-30m93 20 19-20m0 30 28-30"/></g>
+<path fill="#ff7990" d="M181 228Q200 240 219 228Q215 270 196 257Q185 253 181 228Z"/>
+<path fill="none" d="M165 223Q178 241 200 222Q219 241 236 223"/><path d="M193 216h14l-7 7Z"/>
+</g>
+<g id="frog" fill="#abe779"><path d="M65 365Q67 301 117 268Q25 242 75 154C48 38 178 28 192 115H209C232 28 350 47 327 157Q376 241 283 270Q330 304 335 365"/>
+<g fill="white"><circle cx="133" cy="128" r="41"/><circle cx="269" cy="128" r="41"/></g>
+<g fill="#201e28"><circle cx="144" cy="123" r="19"/><circle cx="280" cy="123" r="19"/></g>
+<path fill="#ff869a" d="M135 198Q201 217 267 198Q202 311 135 198Z"/></g>
+<g id="ghost" fill="white"><path d="M88 362V241Q6 130 93 173C91 15 307 15 307 173Q394 130 312 241V362"/>
+<g fill="#201e28"><ellipse cx="152" cy="162" rx="13" ry="24"/><ellipse cx="248" cy="162" rx="13" ry="24"/><ellipse cx="200" cy="211" rx="21" ry="28"/></g></g>
+</g></svg>
+<b>GIF</b><button id="pause" aria-label="Pause animation">Ⅱ</button>
+</div>
+<div class="controls"><button aria-label="Previous reaction">←</button><output>01 / 03</output><button aria-label="Next reaction">→</button></div>
+</figure></section>
+<section id="how"><h2>How it works</h2>
+<div class="steps"><article><i>1</i><h3>Start on your Mac</h3>Click Refresh from Discord in GifRelay. If Discord opens a separate window, sign in and refresh again.</article>
+<article><i>2</i><h3>Send the list</h3>Choose Bluetooth Sync on your Mac and Find My Mac on your iPhone. Enter the code from your phone on your Mac.</article>
+<article><i>3</i><h3>Tap to attach</h3>Your iPhone downloads and saves the files. Open + → GifRelay in Messages, choose a GIF and tap Send.</article></div></section>
+<section id="faq"><h2>FAQ</h2>
+<details open><summary>What works today?</summary>The Mac app sends links over Bluetooth. The iPhone app downloads the GIFs and shares them with the Messages picker. The full flow still needs testing on physical devices.</details>
+<details><summary>When do I need internet access?</summary>Your iPhone needs a connection to download GIFs. You can browse saved GIFs offline. Sending an iMessage still requires a connection.</details>
+<details><summary>Can I install GifRelay yet?</summary>You can <a href="https://github.com/CJBrandi/GifRelay#install">build it in Xcode</a> for macOS 14 or later and iOS 17 or later.</details></section>
+</main><footer>GifRelay <a href="#">Back to top ↑</a></footer>
+<script src="gallery.js"></script></html>

@@ -1,0 +1,50 @@
+{
+  "images": [
+    {
+      "idiom": "iphone",
+      "size": "60x45",
+      "scale": "2x",
+      "filename": "120x90.png"
+    },
+    {
+      "idiom": "iphone",
+      "size": "60x45",
+      "scale": "3x",
+      "filename": "180x135.png"
+    },
+    {
+      "idiom": "ipad",
+      "size": "67x50",
+      "scale": "2x",
+      "filename": "134x100.png"
+    },
+    {
+      "idiom": "ipad",
+      "size": "74x55",
+      "scale": "2x",
+      "filename": "148x110.png"
+    },
+    {
+      "size": "29x29",
+      "idiom": "iphone",
+      "scale": "2x",
+      "filename": "58x58.png"
+    },
+    {
+      "size": "29x29",
+      "idiom": "ipad",
+      "scale": "2x",
+      "filename": "58x58.png"
+    },
+    {
+      "size": "29x29",
+      "idiom": "iphone",
+      "scale": "3x",
+      "filename": "87x87.png"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
