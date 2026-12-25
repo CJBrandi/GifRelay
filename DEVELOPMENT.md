@@ -11,14 +11,14 @@ Open `GifRelay.xcodeproj` in Xcode on a Mac. You can skip building the desktop a
 
 For macOS 14 or later, run the **GifRelayMac** scheme. Run `xcodegen generate` after changing `project.yml`.
 
-For Windows x64, use the .NET 10 SDK. The publish directory includes the .NET runtime. Install the Microsoft Edge WebView2 Runtime on the PC if it is missing.
+For Windows x64, use the .NET 10 SDK. The publish directory includes the .NET runtime. To package the installer on Windows, compile `WindowsApp/Setup.iss` with Inno Setup 6 after publishing.
 
 ```sh
 dotnet publish WindowsApp -c Release --self-contained -o Builds/windows
 dotnet run --project Tests/Windows  # Run on Windows
 ```
 
-Both apps use `MacApp/Favorites.js`. The Windows test registers the sync service, rejects an unapproved transfer and checks the payload and acknowledgment over loopback.
+Windows reads the saved GIF settings directly from the selected Discord profile. The tests use synthetic profiles to check discovery, decoding and deletion. The network test registers the sync service, rejects an unapproved transfer and checks the payload and acknowledgment over loopback.
 
 ## Offline Mac checks
 
