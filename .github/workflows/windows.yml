@@ -1,7 +1,7 @@
 name: Windows
 on:
   push:
-    paths: ['WindowsApp/**', 'Tests/Windows/**', 'MacApp/Favorites.js', '.github/workflows/windows.yml']
+    paths: ['WindowsApp/**', 'Tests/Windows/**', '.github/workflows/windows.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,15 +14,23 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: node Tests/Favorites.mjs
       - run: dotnet publish WindowsApp -c Release --self-contained -o Builds/windows
-      - name: Open the desktop window
+      - run: dotnet run --project Tests/Windows
+      - name: Build the installer
         run: |
-          $app = Start-Process Builds/windows/GifRelay.exe -PassThru
-          Start-Sleep -Seconds 8
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp WindowsApp\Setup.iss
+      - name: Install and open GifRelay
+        run: |
+          $setup = Start-Process Builds/GifRelay-Setup-x64.exe -ArgumentList '/VERYSILENT','/NORESTART' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installation failed" }
+          $app = Start-Process "$env:LOCALAPPDATA\Programs\GifRelay\GifRelay.exe" -PassThru
+          Start-Sleep -Seconds 5
           $app.Refresh()
           if ($app.HasExited -or $app.MainWindowTitle -ne 'GifRelay' -or !$app.Responding) {
             throw "GifRelay failed to open"
           }
           Stop-Process -Id $app.Id
-      - run: dotnet run --project Tests/Windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GifRelay-Setup
+          path: Builds/GifRelay-Setup-x64.exe

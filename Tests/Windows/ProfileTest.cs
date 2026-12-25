@@ -1,0 +1,36 @@
+using GifRelay;
+using System.Text;
+
+static class ProfileTest
+{
+    public static void Run()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            foreach (var (name, sub, domain) in new[] {
+                ("Discord", "", "discord.com"), ("DiscordCanary", "", "canary.discord.com"),
+                ("DiscordPTB", "", "ptb.discord.com"), ("Equibop", "sessionData", "discord.com"),
+                ("Vesktop", "sessionData", "discord.com") })
+            {
+                var path = Directory.CreateDirectory(Path.Combine(root.FullName, name, sub, "Local Storage", "leveldb"));
+                var file = Path.Combine(path.FullName, "000001.log");
+                var key = Encoding.UTF8.GetBytes($"_https://{domain}\0\u0001UserSettingsProtoStore-Cache");
+                var url = "https://example.org/cat.gif"u8.ToArray();
+                byte[] entry = [10, (byte)url.Length, .. url, 18, 4, 8, 1, 40, 7];
+                byte[] proto = [18, (byte)(entry.Length + 2), 10, (byte)entry.Length, .. entry];
+                var value = Encoding.UTF8.GetBytes("\u0001{\"_state\":{\"2\":{\"proto\":\"" + Convert.ToBase64String(proto) + "\"}}}");
+                byte[] record = [1, .. new byte[7], 1, 0, 0, 0, 1, (byte)key.Length, .. key, (byte)value.Length, .. value];
+                File.WriteAllBytes(file, [0, 0, 0, 0, (byte)record.Length, 0, 1, .. record]);
+                var profile = DiscordProfile.Find(root.FullName).Single(p => p.Name == name);
+                if (profile.Read()?.favorites.Single() is not { order: 7, url: "https://example.org/cat.gif" })
+                    throw new Exception($"Failed to load {name}");
+                byte[] deletion = [2, .. new byte[7], 1, 0, 0, 0, 0, (byte)key.Length, .. key];
+                File.WriteAllBytes(Path.Combine(path.FullName, "000002.log"), [0, 0, 0, 0, (byte)deletion.Length, 0, 1, .. deletion]);
+                if (profile.Read() != null) throw new Exception($"Read deleted settings for {name}");
+            }
+            Console.WriteLine("Profile discovery, GIF decoding and settings deletion passed.");
+        }
+        finally { root.Delete(true); }
+    }
+}

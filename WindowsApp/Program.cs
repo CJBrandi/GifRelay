@@ -1,6 +1,3 @@
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.WinForms;
-
 namespace GifRelay;
 
 sealed class MainWindow : Form
@@ -13,27 +10,62 @@ sealed class MainWindow : Form
     }
 
     readonly Button refresh = new() { Text = "Refresh from Discord", AutoSize = true, Enabled = false };
-    readonly Button import = new() { Text = "Import export…", AutoSize = true };
+    readonly Button import = new() { Text = "Import File…", AutoSize = true };
     readonly Button sync = new() { Text = "Wi-Fi Sync", AutoSize = true, Enabled = false };
     readonly Label status = new() { AutoSize = true, Margin = new Padding(8, 9, 0, 0) };
-    readonly WebView2 browser = new() { Dock = DockStyle.Fill };
+    readonly ComboBox client = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150 };
+    readonly TextBox search = new() { PlaceholderText = "Search favorites", Dock = DockStyle.Top };
+    readonly ListBox library = new() { Dock = DockStyle.Fill, IntegralHeight = false, BorderStyle = BorderStyle.None };
+    Favorite[] favorites = [];
     readonly string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GifRelay");
     string Cache => Path.Combine(folder, "favorites.json");
     byte[]? links;
     CancellationTokenSource? session;
-    TaskCompletionSource<string>? request;
+    const string Browse = "Choose profile folder…";
+    string Custom => Path.Combine(folder, "profile.txt");
+    string Preference => Path.Combine(folder, "client.txt");
 
     public MainWindow()
     {
         Text = "GifRelay";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        ClientSize = new Size(1080, 760);
-        MinimumSize = new Size(720, 540);
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8) };
-        toolbar.Controls.AddRange([refresh, import, sync, status]);
-        Controls.Add(browser);
-        Controls.Add(toolbar);
-        Shown += async (_, _) => await Initialize();
+        ClientSize = new Size(690, 480);
+        MinimumSize = new Size(520, 320);
+        Padding = new Padding(16);
+        BackColor = SystemColors.Window;
+        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 0, 0, 8) };
+        toolbar.Controls.AddRange([client, refresh, sync, import]);
+        status.Dock = DockStyle.Bottom;
+        status.Padding = new Padding(0, 10, 0, 0);
+        Controls.AddRange([library, search, toolbar, status]);
+        search.TextChanged += (_, _) => ShowFavorites();
+        Shown += async (_, _) =>
+        {
+            if (File.Exists(Cache)) LoadFile(Cache);
+            await RefreshFavorites();
+        };
+        client.SelectionChangeCommitted += async (_, _) =>
+        {
+            if (client.SelectedItem as string == Browse)
+            {
+                using var picker = new FolderBrowserDialog { Description = "Choose your Discord client’s profile folder",
+                    InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) };
+                client.SelectedIndex = -1;
+                if (picker.ShowDialog(this) == DialogResult.OK)
+                {
+                    try
+                    {
+                        if (!DiscordProfile.FromFolder(picker.SelectedPath).Any())
+                            throw new InvalidDataException("No Discord profile found in this folder.");
+                        Directory.CreateDirectory(folder);
+                        File.WriteAllText(Custom, picker.SelectedPath);
+                        File.WriteAllText(Preference, Path.GetFileName(picker.SelectedPath));
+                    }
+                    catch (Exception e) { status.Text = e.Message; return; }
+                }
+            }
+            await RefreshFavorites(true);
+        };
         refresh.Click += async (_, _) => await RefreshFavorites();
         import.Click += (_, _) =>
         {
@@ -44,48 +76,89 @@ sealed class MainWindow : Form
         FormClosing += (_, _) => session?.Cancel();
     }
 
-    async Task Initialize()
+    void ShowFavorites()
     {
-        status.Text = "Sign in to Discord, then refresh your favorites.";
-        if (File.Exists(Cache)) LoadFile(Cache);
+        library.BeginUpdate();
         try
         {
-            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(folder, "Browser"));
-            await browser.EnsureCoreWebView2Async(environment);
-            var web = browser.CoreWebView2;
-            web.NavigationStarting += (_, e) => e.Cancel = !IsDiscord(e.Uri);
-            web.NewWindowRequested += (_, e) => e.Handled = true;
-            web.WebMessageReceived += (_, e) =>
+            library.Items.Clear();
+            foreach (var row in favorites)
             {
-                if (IsDiscord(e.Source)) request?.TrySetResult(e.WebMessageAsJson);
-            };
-            web.Navigate("https://discord.com/app");
-            refresh.Enabled = true;
+                var url = new Uri(row.url);
+                var title = Uri.UnescapeDataString(url.Segments.Last()).TrimEnd('/').Replace('-', ' ').Replace('_', ' ');
+                if (title.Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+                    library.Items.Add($"  {title}    ·    {url.Host}");
+            }
         }
-        catch (Exception e) { status.Text = $"Check Microsoft Edge WebView2 Runtime. {e.Message}"; }
+        finally { library.EndUpdate(); }
     }
 
-    static bool IsDiscord(string address) => Uri.TryCreate(address, UriKind.Absolute, out var url) &&
-        url.Scheme == "https" && url.IsDefaultPort && url.Host == "discord.com";
-
-    async Task RefreshFavorites()
+    async Task RefreshFavorites(bool switching = false)
     {
-        refresh.Enabled = import.Enabled = sync.Enabled = false;
+        client.Enabled = refresh.Enabled = import.Enabled = sync.Enabled = false;
+        if (switching)
+        {
+            links = null;
+            favorites = [];
+            ShowFavorites();
+        }
+        status.Text = "Looking for Discord favorites…";
         try
         {
-            using var reader = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("Favorites.js")!);
-            request = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            var script = reader.ReadToEnd();
-            await browser.ExecuteScriptAsync($"({script}).then(rows => chrome.webview.postMessage(rows))");
-            var rows = await request.Task.WaitAsync(TimeSpan.FromSeconds(15));
-            if (rows is "null" or "[]") status.Text = "Sign in, open GIFs → Favorites and refresh again.";
-            else Save(Favorites.Parse($$"""{"format":"{{Favorites.Format}}","favorites":{{rows}}}"""));
+            string? selected = client.SelectedItem as string;
+            if (selected == null && File.Exists(Preference)) selected = File.ReadAllText(Preference);
+            string root = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var profiles = DiscordProfile.Find(root).ToList();
+            if (File.Exists(Custom)) profiles.AddRange(DiscordProfile.FromFolder(File.ReadAllText(Custom)));
+            var names = profiles.Select(p => p.Name).Distinct().ToArray();
+            client.Items.Clear();
+            client.Items.AddRange(names);
+            client.Items.Add(Browse);
+            client.SelectedItem = selected;
+            if (client.SelectedIndex < 0 && names.Length > 1)
+            {
+                var running = names.Where(name =>
+                {
+                    var processes = System.Diagnostics.Process.GetProcessesByName(name);
+                    foreach (var process in processes) process.Dispose();
+                    return processes.Length > 0;
+                }).ToArray();
+                if (running.Length == 1) client.SelectedItem = running[0];
+            }
+            if (names.Length == 1) client.SelectedIndex = 0;
+            if (selected != null && names.Length > 0 && selected != client.SelectedItem as string)
+            {
+                links = null;
+                favorites = [];
+                ShowFavorites();
+            }
+            if (names.Length > 1 && client.SelectedIndex < 0)
+            {
+                status.Text = "Choose the Discord app you use.";
+                links = null;
+                favorites = [];
+                ShowFavorites();
+                return;
+            }
+            foreach (var profile in profiles.Where(p => p.Name == client.SelectedItem as string))
+            {
+                var result = await Task.Run(profile.Read);
+                if (result == null) continue;
+                Save(result);
+                File.WriteAllText(Preference, profile.Name);
+                return;
+            }
+            status.Text = "Open GIFs → Favorites in Discord and click Refresh from Discord.";
+            if (links != null) status.Text += " Using saved favorites.";
         }
-        catch (Exception e) { status.Text = $"Refresh failed. {e.Message}"; }
+        catch (Exception)
+        {
+            status.Text = "Couldn’t read favorites. Reopen Discord and refresh.";
+            if (links != null) status.Text += " Using saved favorites.";
+        }
         finally
         {
-            request = null;
-            refresh.Enabled = import.Enabled = true;
+            client.Enabled = refresh.Enabled = import.Enabled = true;
             sync.Enabled = links != null;
         }
     }
@@ -107,6 +180,9 @@ sealed class MainWindow : Form
         File.WriteAllBytes(Cache + ".tmp", data);
         File.Move(Cache + ".tmp", Cache, true);
         links = data;
+        favorites = list.favorites;
+        search.Clear();
+        ShowFavorites();
         sync.Enabled = true;
         status.Text = $"{list.favorites.Length} favorites ready to sync.";
     }
@@ -116,7 +192,7 @@ sealed class MainWindow : Form
         if (session != null) { session.Cancel(); return; }
         if (links == null) return;
         session = new();
-        refresh.Enabled = import.Enabled = false;
+        client.Enabled = refresh.Enabled = import.Enabled = false;
         sync.Text = "Stop Sync";
         status.Text = "Tap Find My Computer on your iPhone.";
         try
@@ -133,7 +209,7 @@ sealed class MainWindow : Form
             session.Dispose();
             session = null;
             sync.Text = "Wi-Fi Sync";
-            refresh.Enabled = browser.CoreWebView2 != null;
+            client.Enabled = refresh.Enabled = true;
             import.Enabled = true;
         }
     }

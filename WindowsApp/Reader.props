@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <PackageReference Include="Snappier" Version="1.3.3" />
+    <PackageReference Include="Google.Protobuf" Version="3.37.1" />
+  </ItemGroup>
+</Project>

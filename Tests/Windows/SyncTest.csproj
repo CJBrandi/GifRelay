@@ -9,4 +9,8 @@
     <Compile Include="../../WindowsApp/Favorites.cs" />
     <Compile Include="../../WindowsApp/Sync.cs" />
   </ItemGroup>
+  <Import Project="../../WindowsApp/Reader.props" />
+  <ItemGroup>
+    <Compile Include="../../WindowsApp/Discord*.cs" />
+  </ItemGroup>
 </Project>

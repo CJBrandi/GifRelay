@@ -2,6 +2,7 @@ using GifRelay;
 using System.Net.Sockets;
 using System.Buffers.Binary;
 
+ProfileTest.Run();
 var list = Favorites.Parse("""
     {"format":"gifrelay-discord-v1","favorites":[
       {"url":"https://example.org/a.gif","order":1},
