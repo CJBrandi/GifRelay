@@ -1,31 +1,30 @@
 # GifRelay
 
-Send your Discord favorites as GIF attachments in iMessage. The Mac app reads your favorites from Discord and sends the links to your iPhone over Bluetooth. Your phone downloads the GIFs and saves them locally, so you can pick one in Messages even when your Mac is off.
+Send your Discord favorites as GIF attachments in iMessage. GifRelay copies the links from your computer over Wi-Fi. Your iPhone downloads the files, so the picker works even when your computer is off.
 
-GifRelay requires macOS 14 or later and iOS 17 or later. The iPhone app includes the Messages picker.
+[Download for Mac or Windows](https://github.com/CJBrandi/GifRelay/releases) · [Set up the iPhone app](DEVELOPMENT.md#install)
+
+## What you need
+
+- **Mac** — macOS 14 or later, Intel or Apple silicon. Unzip GifRelay and move it to Applications.
+- **Windows** — Windows 10 version 2004 or later on x64, including Windows 11. Extract the entire ZIP and open `GifRelay.exe`. The Discord window uses Microsoft Edge WebView2.
+- **iPhone** — iOS 17 or later. Installing the phone app and its Messages extension requires Xcode on a Mac, even if you sync from Windows.
 
 ## Send a GIF
 
-1. On your Mac, click **Refresh from Discord**. If a separate Discord window opens, sign in there and refresh again.
-2. Choose **Bluetooth Sync** on the Mac. On the iPhone, open GifRelay and select **Find My Mac**. Select the Mac and enter the iPhone’s six-digit code in the Mac window. Grant Bluetooth access when prompted and keep both apps open.
-3. Wait for the GIFs to download. In a Messages conversation, open **+ → GifRelay**. Tap a GIF to attach it, then tap **Send**.
+1. Open GifRelay on your computer. On Windows, sign in to Discord inside GifRelay. Click **Refresh from Discord**. If a separate Discord window opens on your Mac, sign in there and refresh again.
+2. Connect both devices to the same trusted Wi-Fi network. Click **Wi-Fi Sync** on your computer, then tap **Find My Computer** in GifRelay on your iPhone. Allow local network access if prompted.
+3. Choose your computer and approve the request there. Only approve your own device. Device names are self-reported and the transfer has no app-level encryption.
+4. Once your phone saves the links, you can turn off the computer. After the GIFs download, open **+ → GifRelay** in Messages. Tap a GIF to attach it, then tap **Send**.
 
-The Mac confirms receipt of the links. Keep the phone app open while it downloads missing media and converts supported videos and animated images to GIFs. Use **Retry Downloads** to resume from the last received list without the Mac. Previously saved files remain available even after unfavoriting.
+## Managing downloads
 
-For manual GIFs and older Mac downloads, use **File → Save Library File** on the Mac and open the `.gifrelay` file on the iPhone. Import merges those files into the phone library. The file excludes online links.
+If iOS pauses a download, reopen GifRelay to resume. **Retry Downloads** reuses the last list without your computer. If a link expires, refresh on your computer and sync again. Removing a Discord favorite leaves the saved GIF on your phone.
 
-## Refresh from Discord
+The phone stores up to 2,000 GIFs or 768 MiB. It accepts source files up to 64 MiB, videos up to 30 seconds and converted GIFs up to 20 MiB each. Still images become single-frame GIFs.
 
-For Equibop, choose **File → Check Equibop Favorites** to count cached favorites without downloading media or changing the library. **Refresh from Discord** uses that same local reader when Equibop is the selected or sole running client, then saves the links locally. It never launches Equibop or asks for a second login. The reader uses the default Equibop profile’s last saved Discord stable settings. These can lag behind changes in the window.
+## Discord clients and imports
 
-For other clients, click **Refresh from Discord** and confirm the app path. GifRelay remembers the selected app. Use **File → Choose Discord App…** for a custom Electron build, or **File → Use Running Discord Client** to clear the saved choice and detect again after an update. For clients with a separate updater, open the client yourself so GifRelay can find the running Electron app.
+On Mac, GifRelay remembers your selected Discord app. Use **File → Choose Discord App…** to switch clients or **File → Use Running Discord Client** to detect one again. Equibop uses the last saved settings in its default profile. **File → Check Equibop Favorites** shows the cached count without changing your library.
 
-For other desktop clients, GifRelay opens a second window with its own profile. Sign into that window once and refresh again.
-
-Automatic detection recognizes Equibop, Vesktop, Legcord, ArmCord and Discord release channels by app name. Outside Equibop, compatibility requires an Electron client that honors the separate profile and debugging pipe and loads Discord’s stable, PTB or Canary website. Browser-only clients and wrappers that block the pipe need **File → Import Discord Export…** with a GifRelay v1 export.
-
-The separate window reads GIF metadata from Equicord’s settings store or the Discord settings module. If settings are unavailable, open **GIFs → Favorites** in the separate window and retry. An empty result leaves the saved links unchanged. Refresh preserves all existing local files.
-
-## Download limits
-
-The iPhone accepts up to 2,000 GIFs and 768 MiB of saved media. Each download and converted GIF must fit within 20 MiB. Videos can be up to 30 seconds long. If a link expires, refresh your favorites on the Mac and sync again.
+If refresh finds nothing, open **GIFs → Favorites** in the Discord window and refresh again. You can also import a GifRelay v1 JSON export on either desktop. On Mac, **File → Save Library File** packages locally saved GIFs for manual import on iPhone. The file excludes online links.

@@ -2,7 +2,7 @@ const art = document.querySelector('.art')
 const reactions = [
   ['cat', 'Cat wearing sunglasses', '#ffaecd'],
   ['frog', 'Grinning frog', '#95dfff'],
-  ['ghost', 'Surprised ghost', '#bdabff']
+  ['ghost', 'Surprised ghost', '#bdabff'],
 ]
 let current = 0
 function show(step) {

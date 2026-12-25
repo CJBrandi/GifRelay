@@ -2,10 +2,23 @@
 
 ## Install
 
-Open `GifRelay.xcodeproj` in Xcode and run **GifRelayMac** on a Mac running macOS 14 or later.
+Open `GifRelay.xcodeproj` in Xcode on a Mac. You can skip building the desktop app if you downloaded it from Releases.
 
 1. For both **GifRelayPhone** and **GifRelayMessages**, choose the same Apple development team and enable the same App Group in **Signing & Capabilities**. The default is `group.com.cjbrandi.gifrelay`. If you use a different identifier, update the project-wide `GIFRELAY_APP_GROUP` build setting and both targets’ App Group settings.
 2. With your iPhone connected, run the **GifRelayPhone** scheme on iOS 17 or later. Xcode installs the Messages extension with the phone app.
+
+## Desktop builds
+
+For macOS 14 or later, run the **GifRelayMac** scheme. Run `xcodegen generate` after changing `project.yml`.
+
+For Windows x64, use the .NET 10 SDK. The publish directory includes the .NET runtime. Install the Microsoft Edge WebView2 Runtime on the PC if it is missing.
+
+```sh
+dotnet publish WindowsApp -c Release --self-contained -o Builds/windows
+dotnet run --project Tests/Windows  # Run on Windows
+```
+
+Both apps use `MacApp/Favorites.js`. The Windows test registers the sync service, rejects an unapproved transfer and checks the payload and acknowledgment over loopback.
 
 ## Offline Mac checks
 
@@ -17,4 +30,11 @@ node Tests/Favorites.mjs
 sh Tests/OfflineSync.sh  # Uses installed ffmpeg to generate local fixtures
 ```
 
-Run `xcodegen generate` after changing `project.yml`.
+
+## Wi-Fi sync check
+
+Run both roles locally using an isolated Bonjour service. Allow Local Network access if prompted.
+
+```sh
+swiftc -D SYNC_TEST Tests/WiFiSyncTest.swift Shared/WiFiSync.swift Shared/SyncFrame.swift Shared/GIFLibrary.swift -o /tmp/gr-wifi && /tmp/gr-wifi
+```
