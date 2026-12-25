@@ -24,7 +24,13 @@ final class MessagesController: MSMessagesAppViewController {
 
     override func willBecomeActive(with conversation: MSConversation) {
         super.willBecomeActive(with: conversation)
+        model.active = true
         model.refresh()
+    }
+
+    override func didResignActive(with conversation: MSConversation) {
+        super.didResignActive(with: conversation)
+        model.active = false
     }
 
     private func attach(_ entry: GIFEntry) {
@@ -44,7 +50,6 @@ final class MessagesController: MSMessagesAppViewController {
                 if let error {
                     self.model.status = error.localizedDescription
                 } else {
-                    self.model.status = "GIF attached. Tap Send in Messages."
                     self.requestPresentationStyle(.compact)
                 }
             }
@@ -55,6 +60,7 @@ final class MessagesController: MSMessagesAppViewController {
 @MainActor
 private final class MessagesLibraryModel: ObservableObject {
     @Published var status: String?
+    @Published var active = true
     @Published var attaching = false
     @Published private(set) var entries: [GIFEntry] = []
     private(set) var library: GIFLibrary?
@@ -77,31 +83,32 @@ private struct MessagesLibraryView: View {
     @State private var query = ""
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                RelayHeading(title: "GifRelay", detail: model.entries.isEmpty ? nil : "Tap a GIF to attach it")
-                if let status = model.status {
-                    Text(status).font(.footnote).foregroundStyle(.secondary)
-                }
+        VStack(spacing: 8) {
+            TextField("Search GIFs", text: $query)
+                .textFieldStyle(.roundedBorder)
+            if let status = model.status {
+                Text(status).font(.footnote).foregroundStyle(.secondary)
+            }
+            ScrollView {
                 if let library = model.library, !model.entries.isEmpty {
-                    TextField("Search GIFs", text: $query)
-                        .textFieldStyle(.roundedBorder)
                     let results = query.isEmpty ? model.entries :
                         model.entries.filter { $0.title.localizedCaseInsensitiveContains(query) }
                     if results.isEmpty {
                         Text("No matching GIFs").font(.subheadline).foregroundStyle(.secondary)
-                    } else {
-                        GIFGrid(entries: results, library: library, select: select)
+                    } else if model.active {
+                        GIFGrid(entries: results, library: library, inMessages: true, select: select)
+                            .id(query)
                             .disabled(model.attaching)
                     }
-                } else {
-                    RelayEmpty(title: "No saved GIFs", detail: "Open GifRelay on your iPhone to sync from your Mac.",
-                               symbol: "photo.stack")
+                } else if model.status == nil {
+                    Text("Open GifRelay to sync or import GIFs.")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .scrollDismissesKeyboard(.immediately)
         }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
         .background(RelayTheme.canvas.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .tint(RelayTheme.mint)

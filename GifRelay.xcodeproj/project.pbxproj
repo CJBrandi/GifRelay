@@ -7,28 +7,31 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0AFC2707EE806328DC59673A /* Favorites.js in Resources */ = {isa = PBXBuildFile; fileRef = B52D159AA13FB1AFFE918627 /* Favorites.js */; };
 		199556308364155E765462C6 /* LibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A4A6DF1E4DE44E3F555F70 /* LibraryViews.swift */; };
 		1A976DD58433127285E1A88A /* DiscordExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5338374B594E91DDC3F09927 /* DiscordExport.swift */; };
-		2FBAA8228A1A75B80E56AFBD /* BluetoothSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 929511A5C8DCA1B21416B76D /* BluetoothSync.swift */; };
+		32B41B7F9799C3A9156A318B /* BackgroundSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F742F0F124742EDC3A17F75 /* BackgroundSync.swift */; };
 		3D7BE9A2FAB76C39C4B061C4 /* MessagesController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7E0BFF24744D5EF78F3274F /* MessagesController.swift */; };
 		3ECCA7BFD5241DD8BFB5BF95 /* GifRelayMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CADADA2C763D0CBE4A14B883 /* GifRelayMacApp.swift */; };
 		43E13C9D0C8DA10997454B7B /* LibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A4A6DF1E4DE44E3F555F70 /* LibraryViews.swift */; };
+		48E5BD68F9671EA2E59C79BE /* WiFiSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = D904A7BA467696EFBFC93ACA /* WiFiSync.swift */; };
 		4F7622F6D39FD9879D9A65B8 /* GifRelayPhoneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1468BF78791061634F8E272D /* GifRelayPhoneApp.swift */; };
+		585C2090B7C4B4ECCE8C2D37 /* Privacy.txt in Resources */ = {isa = PBXBuildFile; fileRef = 06E7C7E7489E16D8EDCAA46E /* Privacy.txt */; };
 		5A71BAC020686F9442A117E1 /* EquibopFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E9BE744E251D17BEB73C7A /* EquibopFavorites.swift */; };
 		5AC58C61F6DE4CF90DF92DA0 /* GIFLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA603FB4A24E77DA11FC07E5 /* GIFLibrary.swift */; };
 		620B3EC2CE5BD7195F2CA759 /* DiscordImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567F9F1A66E78A095F9A9FF9 /* DiscordImport.swift */; };
+		647C51785015FD0C3A6C2B18 /* SyncFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F77AB1FBFC4F774B01BB800 /* SyncFrame.swift */; };
 		6C9514D194AA5A16A5D70F0A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 46A803548361437849A466EF /* Assets.xcassets */; };
 		73213E7097CB83FBB649730A /* GIFLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA603FB4A24E77DA11FC07E5 /* GIFLibrary.swift */; };
+		7BFE7467CDD77A785076C57A /* SyncFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F77AB1FBFC4F774B01BB800 /* SyncFrame.swift */; };
 		9EE649B2012A31C9D941FC94 /* GifRelayMessages.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8FF3A16C85ECF3C73D5A9123 /* GifRelayMessages.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A4B2F195EE4425E295FDE8A6 /* DiscordDesktop.swift in Sources */ = {isa = PBXBuildFile; fileRef = F038421C60C1AFFF701F9661 /* DiscordDesktop.swift */; };
 		AD3EBF322CE5386C8DCCC118 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 746F25958C037F0B206FA288 /* Assets.xcassets */; };
 		AE2582962768615D21FBABE6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F04259555888D616AC303CBB /* Assets.xcassets */; };
 		B4A92E22551364593A15D931 /* LibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A4A6DF1E4DE44E3F555F70 /* LibraryViews.swift */; };
-		B67C74B08D81EE90E1B5937B /* BluetoothArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8782CF61D0953E05B2531C91 /* BluetoothArchive.swift */; };
-		C1EAEAD18815862709253FCE /* BluetoothArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8782CF61D0953E05B2531C91 /* BluetoothArchive.swift */; };
 		CD4286B7BB8440B9BF456492 /* DiscordExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5338374B594E91DDC3F09927 /* DiscordExport.swift */; };
 		EF033EEA8C6B7AE821AB5EAA /* GIFLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA603FB4A24E77DA11FC07E5 /* GIFLibrary.swift */; };
-		EFC6330E0E62D9CC657089EE /* BluetoothSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 929511A5C8DCA1B21416B76D /* BluetoothSync.swift */; };
+		F0E8FC1EDCD52198542E51C1 /* WiFiSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = D904A7BA467696EFBFC93ACA /* WiFiSync.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -56,24 +59,27 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		06E7C7E7489E16D8EDCAA46E /* Privacy.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Privacy.txt; sourceTree = "<group>"; };
 		1468BF78791061634F8E272D /* GifRelayPhoneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GifRelayPhoneApp.swift; sourceTree = "<group>"; };
 		283F8328BB8300A090F14E76 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		2F77AB1FBFC4F774B01BB800 /* SyncFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncFrame.swift; sourceTree = "<group>"; };
 		39F6ED47A790B21AD3F25E7B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		46A803548361437849A466EF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5338374B594E91DDC3F09927 /* DiscordExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscordExport.swift; sourceTree = "<group>"; };
 		567F9F1A66E78A095F9A9FF9 /* DiscordImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscordImport.swift; sourceTree = "<group>"; };
 		5F8D5F0C30C02259E5EB594D /* GifRelayMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GifRelayMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6F742F0F124742EDC3A17F75 /* BackgroundSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundSync.swift; sourceTree = "<group>"; };
 		7320337BC59D6783D94CE4AD /* GifRelay.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GifRelay.entitlements; sourceTree = "<group>"; };
 		73FABB9AC6801C587648B6A9 /* GifRelay.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GifRelay.entitlements; sourceTree = "<group>"; };
 		746F25958C037F0B206FA288 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		78A4A6DF1E4DE44E3F555F70 /* LibraryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryViews.swift; sourceTree = "<group>"; };
-		8782CF61D0953E05B2531C91 /* BluetoothArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothArchive.swift; sourceTree = "<group>"; };
 		8FF3A16C85ECF3C73D5A9123 /* GifRelayMessages.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = GifRelayMessages.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		929511A5C8DCA1B21416B76D /* BluetoothSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothSync.swift; sourceTree = "<group>"; };
 		92E9A8C2B417D53E0393B982 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		B1E9BE744E251D17BEB73C7A /* EquibopFavorites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EquibopFavorites.swift; sourceTree = "<group>"; };
+		B52D159AA13FB1AFFE918627 /* Favorites.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Favorites.js; sourceTree = "<group>"; };
 		C6CFB0CF471B326C08BAE54A /* GifRelayPhone.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = GifRelayPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CADADA2C763D0CBE4A14B883 /* GifRelayMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GifRelayMacApp.swift; sourceTree = "<group>"; };
+		D904A7BA467696EFBFC93ACA /* WiFiSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiFiSync.swift; sourceTree = "<group>"; };
 		E7E0BFF24744D5EF78F3274F /* MessagesController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesController.swift; sourceTree = "<group>"; };
 		F038421C60C1AFFF701F9661 /* DiscordDesktop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscordDesktop.swift; sourceTree = "<group>"; };
 		F04259555888D616AC303CBB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -87,6 +93,7 @@
 				746F25958C037F0B206FA288 /* Assets.xcassets */,
 				F038421C60C1AFFF701F9661 /* DiscordDesktop.swift */,
 				B1E9BE744E251D17BEB73C7A /* EquibopFavorites.swift */,
+				B52D159AA13FB1AFFE918627 /* Favorites.js */,
 				CADADA2C763D0CBE4A14B883 /* GifRelayMacApp.swift */,
 				39F6ED47A790B21AD3F25E7B /* Info.plist */,
 			);
@@ -96,11 +103,11 @@
 		33260DC95A9507D26655C245 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
-				8782CF61D0953E05B2531C91 /* BluetoothArchive.swift */,
-				929511A5C8DCA1B21416B76D /* BluetoothSync.swift */,
 				5338374B594E91DDC3F09927 /* DiscordExport.swift */,
 				FA603FB4A24E77DA11FC07E5 /* GIFLibrary.swift */,
 				78A4A6DF1E4DE44E3F555F70 /* LibraryViews.swift */,
+				2F77AB1FBFC4F774B01BB800 /* SyncFrame.swift */,
+				D904A7BA467696EFBFC93ACA /* WiFiSync.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -109,10 +116,12 @@
 			isa = PBXGroup;
 			children = (
 				46A803548361437849A466EF /* Assets.xcassets */,
+				6F742F0F124742EDC3A17F75 /* BackgroundSync.swift */,
 				567F9F1A66E78A095F9A9FF9 /* DiscordImport.swift */,
 				7320337BC59D6783D94CE4AD /* GifRelay.entitlements */,
 				1468BF78791061634F8E272D /* GifRelayPhoneApp.swift */,
 				92E9A8C2B417D53E0393B982 /* Info.plist */,
+				06E7C7E7489E16D8EDCAA46E /* Privacy.txt */,
 			);
 			path = PhoneApp;
 			sourceTree = "<group>";
@@ -217,6 +226,12 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					00E41A4414C006ABBD27D820 = {
+						DevelopmentTeam = MP9V9JRN6R;
+					};
+					7BB61E14FB80F8F0E7AF9839 = {
+						DevelopmentTeam = MP9V9JRN6R;
+					};
 				};
 			};
 			buildConfigurationList = 5CBEFAA7F624B2030D62B90A /* Build configuration list for PBXProject "GifRelay" */;
@@ -254,6 +269,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AD3EBF322CE5386C8DCCC118 /* Assets.xcassets in Resources */,
+				0AFC2707EE806328DC59673A /* Favorites.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -262,6 +278,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				6C9514D194AA5A16A5D70F0A /* Assets.xcassets in Resources */,
+				585C2090B7C4B4ECCE8C2D37 /* Privacy.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -282,13 +299,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C1EAEAD18815862709253FCE /* BluetoothArchive.swift in Sources */,
-				EFC6330E0E62D9CC657089EE /* BluetoothSync.swift in Sources */,
+				32B41B7F9799C3A9156A318B /* BackgroundSync.swift in Sources */,
 				CD4286B7BB8440B9BF456492 /* DiscordExport.swift in Sources */,
 				620B3EC2CE5BD7195F2CA759 /* DiscordImport.swift in Sources */,
 				EF033EEA8C6B7AE821AB5EAA /* GIFLibrary.swift in Sources */,
 				4F7622F6D39FD9879D9A65B8 /* GifRelayPhoneApp.swift in Sources */,
 				199556308364155E765462C6 /* LibraryViews.swift in Sources */,
+				647C51785015FD0C3A6C2B18 /* SyncFrame.swift in Sources */,
+				F0E8FC1EDCD52198542E51C1 /* WiFiSync.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -296,14 +314,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B67C74B08D81EE90E1B5937B /* BluetoothArchive.swift in Sources */,
-				2FBAA8228A1A75B80E56AFBD /* BluetoothSync.swift in Sources */,
 				A4B2F195EE4425E295FDE8A6 /* DiscordDesktop.swift in Sources */,
 				1A976DD58433127285E1A88A /* DiscordExport.swift in Sources */,
 				5A71BAC020686F9442A117E1 /* EquibopFavorites.swift in Sources */,
 				5AC58C61F6DE4CF90DF92DA0 /* GIFLibrary.swift in Sources */,
 				3ECCA7BFD5241DD8BFB5BF95 /* GifRelayMacApp.swift in Sources */,
 				43E13C9D0C8DA10997454B7B /* LibraryViews.swift in Sources */,
+				7BFE7467CDD77A785076C57A /* SyncFrame.swift in Sources */,
+				48E5BD68F9671EA2E59C79BE /* WiFiSync.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -418,6 +436,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon";
 				CODE_SIGN_ENTITLEMENTS = MessagesExtension/GifRelay.entitlements;
+				DEVELOPMENT_TEAM = MP9V9JRN6R;
 				INFOPLIST_FILE = MessagesExtension/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -438,6 +457,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon";
 				CODE_SIGN_ENTITLEMENTS = MessagesExtension/GifRelay.entitlements;
+				DEVELOPMENT_TEAM = MP9V9JRN6R;
 				INFOPLIST_FILE = MessagesExtension/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -458,6 +478,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = PhoneApp/GifRelay.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = MP9V9JRN6R;
 				INFOPLIST_FILE = PhoneApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -476,6 +497,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = PhoneApp/GifRelay.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = MP9V9JRN6R;
 				INFOPLIST_FILE = PhoneApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

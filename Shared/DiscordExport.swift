@@ -8,6 +8,37 @@ struct DiscordExport: Codable {
         let url: String
         let src: String?
         let order: Int?
+
+        var mediaURLs: [URL] {
+            var urls = [URL]()
+            for address in [src, url].compactMap({ $0 }) {
+                guard let link = URL(string: address.hasPrefix("//") ? "https:" + address : address),
+                      link.scheme == "https", link.host != nil, link.user == nil, link.password == nil,
+                      !urls.contains(link) else { continue }
+                urls.append(link)
+            }
+            return urls
+        }
+
+        static func originalMedia(_ link: URL) -> URL? {
+            if link.host == "media.discordapp.net", link.path.hasPrefix("/attachments/"),
+               var parts = URLComponents(url: link, resolvingAgainstBaseURL: false) {
+                // Discord's preview can be WebP or fail even when the signed original works.
+                let signature = (parts.queryItems ?? []).filter { ["ex", "is", "hm"].contains($0.name) }
+                guard Set(signature.map(\.name)).count == 3 else { return nil }
+                parts.host = "cdn.discordapp.com"
+                parts.queryItems = signature
+                return parts.url
+            }
+            if link.host == "media.tenor.com", link.pathExtension == "webm",
+               link.pathComponents.count == 3, link.pathComponents[1].hasSuffix("AAAPs") {
+                // Tenor encodes the MP4 rendition in the ID.
+                let id = link.pathComponents[1].dropLast() + "o"
+                return link.deletingLastPathComponent().deletingLastPathComponent()
+                    .appendingPathComponent(String(id)).appendingPathComponent("tenor.mp4")
+            }
+            return nil
+        }
     }
 
     static func read(_ file: URL) throws -> [Favorite] {
@@ -55,7 +86,7 @@ enum ImportError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidExport: "Invalid favorites list. Refresh on the Mac and try again."
+        case .invalidExport: "Invalid favorites list. Refresh on your computer and try again."
         case .unavailable: "The GIF provider did not return usable media."
         case .videoTooLong: "The GIF video exceeds the 30-second conversion limit."
         case .libraryFull: "This GIF would exceed the local library size limit."

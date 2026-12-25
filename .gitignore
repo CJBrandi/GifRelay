@@ -4,3 +4,6 @@ xcuserdata/
 *.xcuserstate
 
 Builds/
+
+**/bin/
+**/obj/

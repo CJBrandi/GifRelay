@@ -20,7 +20,11 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Send your GIF library directly to your iPhone over Bluetooth.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_gifrelay._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Find nearby devices and transfer favorite links over Wi-Fi.</string>
 </dict>
 </plist>

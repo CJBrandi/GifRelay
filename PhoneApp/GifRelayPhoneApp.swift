@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 @main
 struct GifRelayPhoneApp: App {
+    @UIApplicationDelegateAdaptor(SyncDelegate.self) private var delegate
+
     var body: some Scene {
         WindowGroup {
             PhoneLibraryView()
@@ -13,31 +15,41 @@ struct GifRelayPhoneApp: App {
 
 @MainActor
 private struct PhoneLibraryView: View {
-    @StateObject private var nearby = BluetoothSync(role: .receiver)
+    @StateObject private var nearby = WiFiSync(role: .receiver)
     @State private var library: GIFLibrary?
     @State private var manifest: GIFManifest?
+    @State private var showingPrivacy = false
     @State private var importing = false
-    @State private var saving = false
+    @Environment(\.scenePhase) private var phase
+    @ObservedObject private var sync = BackgroundSync.shared
+    private var saving: Bool { sync.running || sync.installing }
     @State private var canResume = false
-    @State private var status: String?
+    private var status: String? {
+        get { sync.status }
+        nonmutating set { sync.status = newValue }
+    }
 
     private var items: [GIFEntry] { manifest?.items ?? [] }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                RelayHeading(title: "GifRelay", detail: "Your GIFs, ready in Messages")
+                HStack {
+                    RelayHeading(title: "GifRelay", detail: "Your GIFs, ready in Messages")
+                    Button("Privacy") { showingPrivacy = true }
+                        .font(.footnote)
+                }
                 syncPanel
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Text("On this iPhone").font(.title3.bold())
+                        Text("On this device").font(.title3.bold())
                         Spacer()
                         Text("\(items.count) GIFs").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                     }
                     if let library, !items.isEmpty {
                         GIFGrid(entries: items, library: library)
                     } else {
-                        RelayEmpty(title: "No GIFs saved yet", detail: "Sync with your Mac to fill your library.",
+                        RelayEmpty(title: "No GIFs saved yet", detail: "Sync with your computer to fill your library.",
                                    symbol: "photo.stack")
                             .background(RelayTheme.panel, in: RoundedRectangle(cornerRadius: 18))
                     }
@@ -55,6 +67,29 @@ private struct PhoneLibraryView: View {
             reload()
             nearby.receive = { url in receive(url) }
         }
+        .onChange(of: phase, initial: true) {
+            if phase == .active {
+                reload()
+                sync.resumeIfNeeded()
+            }
+        }
+        .onChange(of: sync.running) { if !sync.running { reload() } }
+        .sheet(isPresented: $showingPrivacy) {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        if let url = Bundle.main.url(forResource: "Privacy", withExtension: "txt"),
+                           let policy = try? String(contentsOf: url, encoding: .utf8) {
+                            Text(policy).textSelection(.enabled)
+                        }
+                        Link("Contact support", destination: URL(string: "https://github.com/CJBrandi/GifRelay/issues")!)
+                    }
+                    .padding()
+                }
+                .navigationTitle("Privacy Policy")
+                .toolbar { Button("Done") { showingPrivacy = false } }
+            }
+        }
         .onOpenURL { url in install(url) }
         .fileImporter(isPresented: $importing,
                       allowedContentTypes: [UTType(exportedAs: "com.cjbrandi.gifrelay.library")]) { result in
@@ -67,17 +102,13 @@ private struct PhoneLibraryView: View {
 
     private var syncPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Sync from Mac", systemImage: "laptopcomputer.and.iphone").font(.headline)
-            Text("Start Bluetooth Sync on your Mac. This iPhone downloads the GIFs from the links it receives.")
+            Label("Sync from computer", systemImage: "laptopcomputer.and.iphone").font(.headline)
+            Text("Start Wi-Fi Sync on your computer. This device downloads the GIFs from the links it receives.")
                 .font(.subheadline).foregroundStyle(.secondary)
             if saving {
                 ProgressView()
             } else if nearby.running {
-                if let code = nearby.code {
-                    Text(code).font(.system(.largeTitle, design: .monospaced).bold())
-                        .foregroundStyle(RelayTheme.mint)
-                        .accessibilityLabel(code.map(String.init).joined(separator: " "))
-                } else if !nearby.connecting {
+                if !nearby.connecting {
                     ForEach(nearby.peers) { peer in
                         Button {
                             nearby.connect(to: peer)
@@ -109,7 +140,7 @@ private struct PhoneLibraryView: View {
     }
 
     private var syncButton: some View {
-        Button("Find My Mac", systemImage: "antenna.radiowaves.left.and.right") {
+        Button("Find My Computer", systemImage: "wifi") {
             status = nil
             nearby.start()
         }
@@ -140,8 +171,8 @@ private struct PhoneLibraryView: View {
             guard let library, !saving else { throw LibraryError.storage }
             let links = try DiscordExport.read(url)
             try DiscordExport.write(links, to: library.favoritesURL)
+            try sync.start(library, links: links)
             nearby.finishReceiving(.success(links.count))
-            download(library)
         } catch {
             nearby.finishReceiving(.failure(error))
             status = error.localizedDescription
@@ -149,29 +180,20 @@ private struct PhoneLibraryView: View {
     }
 
     private func download(_ library: GIFLibrary) {
-        saving = true
-        status = "Preparing downloads…"
-        Task {
-            defer { saving = false; reload() }
-            do {
-                let links = try DiscordExport.read(library.favoritesURL)
-                let failed = try await library.syncFavorites(links) { current in
-                    await MainActor.run { status = "Processing favorite \(current) of \(links.count)…" }
-                }
-                status = "\(links.count - failed) favorites available offline. \(failed) unavailable."
-            } catch {
-                status = error.localizedDescription
-            }
+        do {
+            try sync.start(library, links: DiscordExport.read(library.favoritesURL))
+        } catch {
+            status = error.localizedDescription
         }
     }
 
     private func install(_ url: URL) {
         guard let library, !saving else { return }
         nearby.stop()
-        saving = true
+        sync.installing = true
         status = nil
         Task {
-            defer { saving = false }
+            defer { sync.installing = false }
             do {
                 let installed = try await Task.detached(priority: .userInitiated) {
                     let scoped = url.startAccessingSecurityScopedResource()
@@ -181,7 +203,7 @@ private struct PhoneLibraryView: View {
                     return try library.install(from: url)
                 }.value
                 manifest = installed
-                status = "Saved \(installed.items.count) GIFs on this iPhone."
+                status = "Saved \(installed.items.count) GIFs on this device."
             } catch {
                 status = error.localizedDescription
             }

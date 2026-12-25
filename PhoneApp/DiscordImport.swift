@@ -4,15 +4,17 @@ import ImageIO
 import UniformTypeIdentifiers
 
 enum DiscordImport {
+    static let maxSourceBytes = 64 * 1024 * 1024
+
     static func download(_ favorite: DiscordExport.Favorite) async throws -> Data {
         let session = URLSession(configuration: .ephemeral)
         defer { session.finishTasksAndInvalidate() }
-        let addresses = [favorite.src, favorite.url].compactMap { $0 }
-        let urls = addresses.compactMap { URL(string: $0.hasPrefix("//") ? "https:" + $0 : $0) }
+        let urls = favorite.mediaURLs.flatMap { link in
+            [DiscordExport.Favorite.originalMedia(link), link].compactMap { $0 }
+        }
         var seen = Set<URL>()
         var lastError: Error = ImportError.unavailable
         for url in urls where seen.insert(url).inserted {
-            guard url.scheme == "https", url.host != nil, url.user == nil, url.password == nil else { continue }
             do {
                 var request = URLRequest(url: url, timeoutInterval: 20)
                 request.setValue("image/gif, video/mp4, image/webp, */*", forHTTPHeaderField: "Accept")
@@ -21,11 +23,12 @@ enum DiscordImport {
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
                       http.url?.scheme == "https",
                       let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-                      size > 0, size <= GIFLibrary.maxGIF else { continue }
+                      size > 0, size <= maxSourceBytes else { continue }
                 let bytes = try Data(contentsOf: file, options: .mappedIfSafe)
                 return try await convert(bytes, file: file, mime: http.mimeType ?? "", extension: url.pathExtension)
             } catch {
                 try Task.checkCancellation()
+                if let network = error as? URLError, network.interruptsSync { throw network }
                 lastError = error
             }
         }
@@ -34,10 +37,10 @@ enum DiscordImport {
 
     static func convert(_ bytes: Data, file: URL, mime: String, extension ext: String) async throws -> Data {
         if GIFLibrary.isGIF(bytes) {
-            guard animated(bytes) else { throw LibraryError.invalidGIF }
             return bytes
         }
         if let image = try? await convertImage(bytes) { return image }
+        try Task.checkCancellation()
         guard mime.hasPrefix("video/") || ["mp4", "mov", "m4v"].contains(ext.lowercased())
                 || bytes.dropFirst(4).starts(with: "ftyp".utf8) else { throw ImportError.unavailable }
         return try await convertVideo(file, pathExtension: ext.lowercased())
@@ -51,18 +54,18 @@ enum DiscordImport {
     private static func convertImage(_ bytes: Data) async throws -> Data {
         guard let source = CGImageSourceCreateWithData(bytes as CFData, nil) else { throw LibraryError.invalidGIF }
         let count = CGImageSourceGetCount(source)
-        guard (2...600).contains(count) else { throw LibraryError.invalidGIF }
+        guard (1...600).contains(count) else { throw LibraryError.invalidGIF }
         return try await encode(count: count) { index in
             let options: [CFString: Any] = [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceThumbnailMaxPixelSize: 480,
+                kCGImageSourceThumbnailMaxPixelSize: count > 180 || bytes.count > GIFLibrary.maxGIF ? 240 : 480,
                 kCGImageSourceCreateThumbnailWithTransform: true
             ]
             guard let image = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary) else {
                 throw LibraryError.invalidGIF
             }
             let props = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [String: Any]
-            let animation = props?["{WebP}"] as? [String: Any] ?? props?["{PNG}"] as? [String: Any]
+            let animation = props?["{GIF}"] as? [String: Any] ?? props?["{WebP}"] as? [String: Any] ?? props?["{PNG}"] as? [String: Any]
             let delay = animation?["UnclampedDelayTime"] as? Double ?? animation?["DelayTime"] as? Double ?? 0.1
             return (image, max(0.02, delay))
         }
@@ -103,6 +106,7 @@ enum DiscordImport {
             let (image, delay) = try await frame(index)
             let properties = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay]]
             CGImageDestinationAddImage(destination, image, properties as CFDictionary)
+            guard output.length <= GIFLibrary.maxGIF else { throw LibraryError.invalidGIF }
         }
         guard CGImageDestinationFinalize(destination), output.length <= GIFLibrary.maxGIF else {
             throw LibraryError.invalidGIF
@@ -111,31 +115,53 @@ enum DiscordImport {
     }
 }
 
+private extension URLError {
+    var interruptsSync: Bool {
+        [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(code)
+    }
+}
+
+struct SyncCheckpoint: Codable {
+    var next = 0
+    var failed = 0
+}
+
 extension GIFLibrary {
+    var checkpointURL: URL { root.appendingPathComponent("pending-sync.json") }
+
+    func saveCheckpoint(_ checkpoint: SyncCheckpoint) throws {
+        try JSONEncoder().encode(checkpoint).write(to: checkpointURL, options: .atomic)
+    }
+
     func syncFavorites(_ favorites: [DiscordExport.Favorite],
+                       resume: SyncCheckpoint = SyncCheckpoint(),
+                       checkpoint: (SyncCheckpoint) throws -> Void = { _ in },
                        fetch: (DiscordExport.Favorite) async throws -> Data = DiscordImport.download,
                        progress: (Int) async -> Void) async throws -> Int {
         var manifest = try read()
         var index = manifest.discordIndex ?? [:]
         var items = manifest.items
         var total = items.reduce(0) { $0 + $1.bytes }
-        var failed = 0
-        for (offset, favorite) in favorites.enumerated() {
+        var failed = resume.failed
+        for (offset, favorite) in favorites.enumerated().dropFirst(resume.next) {
             try Task.checkCancellation()
+            if offset > resume.next {
+                try checkpoint(SyncCheckpoint(next: offset, failed: failed))
+            }
             await progress(offset + 1)
             if let id = index[favorite.url], let entry = items.first(where: { $0.id == id }),
                let bytes = try? Data(contentsOf: url(for: entry), options: .mappedIfSafe),
-               DiscordImport.animated(bytes), (try? Self.entry(for: bytes, title: entry.title))?.id == id {
+               (try? Self.entry(for: bytes, title: entry.title))?.id == id {
                 continue
             }
             let data: Data
             let entry: GIFEntry
             do {
                 data = try await fetch(favorite)
-                guard DiscordImport.animated(data) else { throw LibraryError.invalidGIF }
                 entry = try Self.entry(for: data, title: DiscordExport.title(favorite))
             } catch {
                 try Task.checkCancellation()
+                if let network = error as? URLError, network.interruptsSync { throw network }
                 failed += 1
                 continue
             }

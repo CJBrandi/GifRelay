@@ -1,0 +1,17 @@
+GifRelay for iPhone and iPad
+December 25, 2026
+
+Your library
+GifRelay saves your GIFs, titles, favorite links and download progress on your device. The Messages extension shares that storage to search your library and attach the GIF you choose. You decide whether to send it in Messages. GifRelay has no account, advertising, tracking or analytics. We do not receive your library or your conversations.
+
+Local network
+When you look for a computer, GifRelay uses Bonjour. When you select one, it sends your device name or model for approval and receives favorite links. Device names can be imitated and the local transfer has no app-level encryption. Use a trusted network and connect only to your own computer. You can turn off Local Network access in Settings and still import library files.
+
+Downloads
+Syncing or retrying requests media directly over HTTPS from the hosts in your favorites, which may include Discord and Tenor. Hosts receive your IP address and the requested URL, including any access parameters. Their own privacy and retention policies apply. Pending downloads can resume in the background or when you reopen the app. Importing a local library file does not request media from these hosts.
+
+Retention and control
+Removing a favorite on your computer does not erase saved files. Delete GifRelay from your device to remove its local library and pending work. Offloading keeps app data. Copies in Files, on other devices or sent through Messages must be managed separately.
+
+Contact
+For privacy or support questions, visit https://github.com/CJBrandi/GifRelay/issues. Issues are public. Do not include personal information, private links or library files. GitHub handles posts under its own privacy policy.

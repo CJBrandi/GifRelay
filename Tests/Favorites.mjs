@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 
-const swift = readFileSync(new URL("../MacApp/DiscordDesktop.swift", import.meta.url), "utf8");
-const expression = swift.split('favoritesExpression = #"""')[1].split('"""#')[0];
+const expression = readFileSync(new URL("../MacApp/Favorites.js", import.meta.url), "utf8");
 const location = {origin: "https://discord.com", pathname: "/channels/@me"};
 const store = {};
 const Common = {UserSettingsProtoStore: store};
