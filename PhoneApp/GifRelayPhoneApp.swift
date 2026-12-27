@@ -118,7 +118,7 @@ private struct PhoneLibraryView: View {
                             Label(peer.name, systemImage: "laptopcomputer")
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).foregroundStyle(RelayTheme.canvas)
                     }
                 }
                 Button("Stop Sync") { nearby.stop() }.buttonStyle(.bordered)
@@ -149,7 +149,7 @@ private struct PhoneLibraryView: View {
             status = nil
             nearby.start()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.borderedProminent).foregroundStyle(RelayTheme.canvas)
         .disabled(library == nil)
     }
 

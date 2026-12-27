@@ -40,6 +40,26 @@ struct OfflineSync {
         let signed = URL(string: "https://media.discordapp.net/attachments/1/2/a.gif?format=webp&ex=1&is=2&hm=3")!
         precondition(DiscordExport.Favorite.originalMedia(signed)?.absoluteString ==
                      "https://cdn.discordapp.com/attachments/1/2/a.gif?ex=1&is=2&hm=3")
+        let stale = DiscordExport.Favorite(url: first.url, src: signed.absoluteString, order: 4)
+        let renewed = DiscordExport.Favorite(url: first.url,
+            src: signed.absoluteString.replacingOccurrences(of: "ex=1", with: "ex=ffffffff"), order: 9)
+        let repaired = DiscordExport.renewing([stale, second], from: [renewed])
+        precondition(stale.expiredAttachment && !repaired[0].expiredAttachment)
+        precondition(repaired[0].src == renewed.src && repaired[0].order == 4 && repaired[1].url == second.url)
+        let cdn = { (link: DiscordExport.Favorite) in
+            DiscordExport.Favorite(url: link.url, src: link.src?.replacingOccurrences(
+                of: "media.discordapp.net", with: "cdn.discordapp.com"), order: link.order)
+        }
+        precondition(DiscordExport.renewing([cdn(stale)], from: [cdn(renewed)])[0].src == cdn(renewed).src)
+        let staleLibrary = GIFLibrary(root: root.appendingPathComponent("stale"))
+        try DiscordExport.write([stale, second], to: staleLibrary.favoritesURL)
+        let missed = try await staleLibrary.syncFavorites([stale, second], checkpoint: staleLibrary.saveCheckpoint,
+            fetch: { _ in throw ImportError.unavailable }, progress: { _ in })
+        precondition(missed.failed == 2 && missed.expired == 1)
+        let savedPoint = try JSONDecoder().decode(SyncCheckpoint.self, from: Data(contentsOf: staleLibrary.checkpointURL))
+        precondition(savedPoint.expired == 1)
+        let legacy = try JSONDecoder().decode(SyncCheckpoint.self, from: Data(#"{"next":1,"failed":1}"#.utf8))
+        precondition(legacy.expired == nil)
         let tenor = URL(string: "https://media.tenor.com/fooAAAPs/a.webm")!
         precondition(DiscordExport.Favorite.originalMedia(tenor)?.absoluteString ==
                      "https://media.tenor.com/fooAAAPo/tenor.mp4")
@@ -50,9 +70,10 @@ struct OfflineSync {
             let still = try await DiscordImport.convert(bytes, file: file, mime: "image/" + ext, extension: ext)
             precondition(GIFLibrary.isGIF(still) && !DiscordImport.animated(still))
             if ext == "gif" { precondition(bytes == still) }
-            let failures = try await stillLibrary.syncFavorites([first], fetch: { _ in still }, progress: { _ in })
-            precondition(failures == 0)
-            _ = try await stillLibrary.syncFavorites([first], fetch: { _ in fatalError("Refetched still") }, progress: { _ in })
+            let favorite = DiscordExport.Favorite(url: first.url + ext, src: nil, order: 1)
+            let failures = try await stillLibrary.syncFavorites([favorite], fetch: { _ in still }, progress: { _ in })
+            precondition(failures.failed == 0)
+            _ = try await stillLibrary.syncFavorites([favorite], fetch: { _ in fatalError("Refetched still") }, progress: { _ in })
         }
         print("Signed originals, Tenor MP4, still GIF, PNG, JPEG, WebP and cache reuse passed")
         try DiscordExport.write(links, to: phone.favoritesURL)
@@ -60,7 +81,7 @@ struct OfflineSync {
             if link.url == second.url { throw ImportError.unavailable }
             return converted
         }, progress: { _ in })
-        precondition(failed == 1)
+        precondition(failed.failed == 1)
         let manual = try GIFLibrary.entry(for: gif, title: "Manual")
         try gif.write(to: mac.url(for: manual))
         try mac.commit(GIFManifest(items: [manual], updated: .now))
@@ -73,7 +94,7 @@ struct OfflineSync {
             return gif
         }, progress: { _ in })
         let result = try phone.read()
-        precondition(retried == 0 && result.items.count == 2 && result.discordIndex?.count == 2)
+        precondition(retried.failed == 0 && result.items.count == 2 && result.discordIndex?.count == 2)
         for item in result.items {
             let bytes = try Data(contentsOf: phone.url(for: item))
             precondition(DiscordImport.animated(bytes))
@@ -99,7 +120,7 @@ struct OfflineSync {
                 return converted
             }, progress: { precondition($0 == 2) })
         let restored = try relaunched.read()
-        precondition(remaining == 0 && restored.items.count == 2)
+        precondition(remaining.failed == 0 && restored.items.count == 2)
         let ordered = GIFLibrary(root: root.appendingPathComponent("ordered"))
         _ = try await ordered.syncFavorites([second], fetch: { _ in gif }, progress: { _ in })
         _ = try await ordered.syncFavorites([first, second], fetch: { _ in converted }, progress: { _ in })

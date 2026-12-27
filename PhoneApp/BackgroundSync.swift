@@ -83,7 +83,8 @@ final class BackgroundSync: ObservableObject {
         do {
             let links = try DiscordExport.read(library.favoritesURL)
             let point = try JSONDecoder().decode(SyncCheckpoint.self, from: Data(contentsOf: library.checkpointURL))
-            guard links.indices.contains(point.next), (0...point.next).contains(point.failed) else {
+            guard links.indices.contains(point.next), (0...point.next).contains(point.failed),
+                  (0...point.failed).contains(point.expired ?? 0) else {
                 throw ImportError.invalidExport
             }
             run(library, links, point, task)
@@ -124,7 +125,7 @@ final class BackgroundSync: ObservableObject {
             var success = false
             var pending = true
             do {
-                let failed = try await library.syncFavorites(links, resume: point, checkpoint: library.saveCheckpoint) { current in
+                let (failed, expired) = try await library.syncFavorites(links, resume: point, checkpoint: library.saveCheckpoint) { current in
                     await MainActor.run {
                         self.completed = current - 1
                         self.reportProgress()
@@ -136,7 +137,11 @@ final class BackgroundSync: ObservableObject {
                 reportProgress()
                 pending = false
                 success = true
-                status = "\(total - failed) favorites available offline. \(failed) unavailable."
+                status = "\(total - failed) favorites available offline."
+                if expired > 0 {
+                    status? += " \(expired) Discord links expired. Refresh from Discord on your computer, then sync again."
+                }
+                if failed > expired { status? += " \(failed - expired) unavailable." }
             } catch is CancellationError {
                 status = "Sync paused. Progress saved."
             } catch is URLError {

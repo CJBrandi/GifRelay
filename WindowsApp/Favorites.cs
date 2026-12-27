@@ -1,8 +1,22 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace GifRelay;
 
-record Favorite(string url, string? src, int? order);
+record Favorite(string url, string? src, int? order)
+{
+    public bool Expired()
+    {
+        var address = src?.StartsWith("//") == true ? "https:" + src : src;
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var link) ||
+            link.Host is not ("cdn.discordapp.com" or "media.discordapp.net") ||
+            !link.AbsolutePath.StartsWith("/attachments/")) return false;
+        var expiry = link.Query.TrimStart('?').Split('&').FirstOrDefault(p => p.StartsWith("ex="));
+        return expiry != null &&
+            long.TryParse(expiry[3..], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var seconds) &&
+            seconds <= DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    }
+}
 record Favorites(string format, Favorite[] favorites)
 {
     public const string Format = "gifrelay-discord-v1";

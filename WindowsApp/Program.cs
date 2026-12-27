@@ -24,6 +24,9 @@ sealed class MainWindow : Form
     const string Browse = "Choose profile folder…";
     string Custom => Path.Combine(folder, "profile.txt");
     string Preference => Path.Combine(folder, "client.txt");
+    string Imported => Path.Combine(folder, "imported");
+    string ExpiredNote => favorites.Count(f => f.Expired()) is > 0 and var count
+        ? $" {count} expired. Open Favorites in Discord, then refresh." : "";
 
     public MainWindow()
     {
@@ -42,7 +45,7 @@ sealed class MainWindow : Form
         Shown += async (_, _) =>
         {
             if (File.Exists(Cache)) LoadFile(Cache);
-            await RefreshFavorites();
+            await RefreshFavorites(keepImport: links != null && File.Exists(Imported));
         };
         client.SelectionChangeCommitted += async (_, _) =>
         {
@@ -70,7 +73,8 @@ sealed class MainWindow : Form
         import.Click += (_, _) =>
         {
             using var picker = new OpenFileDialog { Filter = "GifRelay Discord export|*.json" };
-            if (picker.ShowDialog(this) == DialogResult.OK) LoadFile(picker.FileName);
+            if (picker.ShowDialog(this) == DialogResult.OK && LoadFile(picker.FileName))
+                File.WriteAllText(Imported, "");
         };
         sync.Click += async (_, _) => await Send();
         FormClosing += (_, _) => session?.Cancel();
@@ -93,7 +97,7 @@ sealed class MainWindow : Form
         finally { library.EndUpdate(); }
     }
 
-    async Task RefreshFavorites(bool switching = false)
+    async Task RefreshFavorites(bool switching = false, bool keepImport = false)
     {
         client.Enabled = refresh.Enabled = import.Enabled = sync.Enabled = false;
         if (switching)
@@ -115,6 +119,11 @@ sealed class MainWindow : Form
             client.Items.AddRange(names);
             client.Items.Add(Browse);
             client.SelectedItem = selected;
+            if (keepImport)
+            {
+                status.Text = $"{favorites.Length} imported favorites ready to sync.{ExpiredNote}";
+                return;
+            }
             if (client.SelectedIndex < 0 && names.Length > 1)
             {
                 var running = names.Where(name =>
@@ -145,6 +154,7 @@ sealed class MainWindow : Form
                 var result = await Task.Run(profile.Read);
                 if (result == null) continue;
                 Save(result);
+                File.Delete(Imported);
                 File.WriteAllText(Preference, profile.Name);
                 return;
             }
@@ -163,14 +173,15 @@ sealed class MainWindow : Form
         }
     }
 
-    void LoadFile(string file)
+    bool LoadFile(string file)
     {
         try
         {
             if (new FileInfo(file).Length > Favorites.Limit) throw new InvalidDataException("File exceeds 2 MiB.");
             Save(Favorites.Parse(File.ReadAllText(file)));
+            return true;
         }
-        catch (Exception e) { status.Text = $"Import failed. {e.Message}"; }
+        catch (Exception e) { status.Text = $"Import failed. {e.Message}"; return false; }
     }
 
     void Save(Favorites list)
@@ -184,7 +195,7 @@ sealed class MainWindow : Form
         search.Clear();
         ShowFavorites();
         sync.Enabled = true;
-        status.Text = $"{list.favorites.Length} favorites ready to sync.";
+        status.Text = $"{list.favorites.Length} favorites ready to sync.{ExpiredNote}";
     }
 
     async Task Send()
@@ -194,7 +205,7 @@ sealed class MainWindow : Form
         session = new();
         client.Enabled = refresh.Enabled = import.Enabled = false;
         sync.Text = "Stop Sync";
-        status.Text = "Tap Find My Computer on your iPhone.";
+        status.Text = "Tap Find My Computer on your iPhone." + ExpiredNote;
         try
         {
             await Sync.Send(links, name => MessageBox.Show(this, $"Send your favorite links to {name}?",

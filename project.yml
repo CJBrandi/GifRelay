@@ -6,8 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.2"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "1.2.1"
+    CURRENT_PROJECT_VERSION: "4"
     GIFRELAY_BUNDLE_PREFIX: com.cjbrandi.gifrelay
     GIFRELAY_APP_GROUP: group.com.cjbrandi.gifrelay
 targets:
@@ -20,6 +20,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(GIFRELAY_BUNDLE_PREFIX).mac
         PRODUCT_NAME: GifRelay
         CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: YES
+        MARKETING_VERSION: "1.2.2"
+        CURRENT_PROJECT_VERSION: "5"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: MacApp/Info.plist

@@ -139,6 +139,7 @@ private extension URLError {
 struct SyncCheckpoint: Codable {
     var next = 0
     var failed = 0
+    var expired: Int? // Older checkpoints omit this count.
 }
 
 extension GIFLibrary {
@@ -152,12 +153,13 @@ extension GIFLibrary {
                        resume: SyncCheckpoint = SyncCheckpoint(),
                        checkpoint: (SyncCheckpoint) throws -> Void = { _ in },
                        fetch: (DiscordExport.Favorite) async throws -> Data = DiscordImport.download,
-                       progress: (Int) async -> Void) async throws -> Int {
+                       progress: (Int) async -> Void) async throws -> (failed: Int, expired: Int) {
         var manifest = try read()
         var index = manifest.discordIndex ?? [:]
         var items = manifest.items
         var total = items.reduce(0) { $0 + $1.bytes }
         var failed = resume.failed
+        var expired = resume.expired ?? 0
         // Keep favorites newest first, followed by files added another way.
         func save() throws {
             let saved = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
@@ -171,7 +173,7 @@ extension GIFLibrary {
         for (offset, favorite) in favorites.enumerated().dropFirst(resume.next) {
             try Task.checkCancellation()
             if offset > resume.next {
-                try checkpoint(SyncCheckpoint(next: offset, failed: failed))
+                try checkpoint(SyncCheckpoint(next: offset, failed: failed, expired: expired))
             }
             await progress(offset + 1)
             if let id = index[favorite.url], let entry = items.first(where: { $0.id == id }),
@@ -187,6 +189,7 @@ extension GIFLibrary {
             } catch {
                 try Task.checkCancellation()
                 if let network = error as? URLError, network.interruptsSync { throw network }
+                if favorite.expiredAttachment { expired += 1 }
                 failed += 1
                 continue
             }
@@ -205,6 +208,6 @@ extension GIFLibrary {
             try save()
         }
         try save()
-        return failed
+        return (failed, expired)
     }
 }

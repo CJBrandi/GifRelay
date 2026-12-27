@@ -264,7 +264,7 @@ enum PreviewLoader {
             var missing = Set<String>()
             var active = 0
             for favorite in favorites {
-                guard let url = URL(string: favorite.url), isAttachment(url) else { continue }
+                guard !favorite.expiredAttachment, let url = URL(string: favorite.url), isAttachment(url) else { continue }
                 if active == 12 {
                     if let result = await group.next() ?? nil { missing.insert(result) }
                     active -= 1
@@ -361,7 +361,11 @@ private final class MacLibrary: ObservableObject {
             if FileManager.default.fileExists(atPath: local.favoritesURL.path) {
                 let saved = try DiscordExport.read(local.favoritesURL)
                 let defaults = UserDefaults.standard
-                if let modified = try local.favoritesURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                if saved.contains(where: { $0.expiredAttachment }) {
+                    run("Refreshing Discord links…") {
+                        try await self.refreshExpired(saved, library: local)
+                    }
+                } else if let modified = try local.favoritesURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
                    modified == defaults.object(forKey: "checkedSignedFavoritesDate") as? Date {
                     let hidden = Set(defaults.stringArray(forKey: "unavailableAttachments") ?? [])
                     links = saved.filter { !hidden.contains($0.url) }
@@ -479,9 +483,27 @@ private final class MacLibrary: ObservableObject {
         hasLibrary = true
     }
 
+    private func refreshExpired(_ saved: [DiscordExport.Favorite], library: GIFLibrary) async throws {
+        // Equibop can refresh silently. Other clients may open a sign-in window,
+        // so only connect to those through the explicit Refresh action.
+        if (try? discord.client().id) == "org.equicord.equibop",
+           let current = try? await discord.favorites() {
+            let renewed = DiscordExport.renewing(saved, from: current)
+            try await importFavorites(renewed, library: library)
+        } else {
+            await filterUnavailable(saved, file: library.favoritesURL)
+        }
+        if links.contains(where: { $0.expiredAttachment }) {
+            status = "Some links expired. Open Favorites in Discord, then click Refresh from Discord."
+        }
+    }
+
     func prepareSync() {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         run("Preparing links…") {
+            if self.links.contains(where: { $0.expiredAttachment }), let library = self.library {
+                try await self.refreshExpired(DiscordExport.read(library.favoritesURL), library: library)
+            }
             try DiscordExport.write(self.links, to: url)
             self.wifiSync.start(archive: url)
             self.status = nil

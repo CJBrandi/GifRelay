@@ -13,19 +13,19 @@ record DiscordProfile(string Name, string DirectoryPath, string Domain)
     {
         foreach (var client in Clients)
         {
-            string domain = client switch
-            {
-                "DiscordPTB" => "ptb.discord.com",
-                "DiscordCanary" => "canary.discord.com",
-                _ => "discord.com"
-            };
-            foreach (var profile in FromFolder(Path.Combine(root, client), domain)) yield return profile;
+            foreach (var profile in FromFolder(Path.Combine(root, client))) yield return profile;
         }
     }
 
-    public static IEnumerable<DiscordProfile> FromFolder(string directory, string domain = "discord.com")
+    public static IEnumerable<DiscordProfile> FromFolder(string directory)
     {
         string client = Path.GetFileName(directory);
+        string domain = client.ToLowerInvariant() switch
+        {
+            "discordptb" => "ptb.discord.com",
+            "discordcanary" => "canary.discord.com",
+            _ => "discord.com"
+        };
         foreach (string sub in new[] { "sessionData", "", "Default", "userData" })
         {
             var path = Path.Combine(directory, sub, "Local Storage", "leveldb");

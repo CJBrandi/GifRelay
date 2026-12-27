@@ -24,7 +24,7 @@ struct DiscordClient {
                      "equibop", "vesktop", "legcord", "armcord"]
         let urls = NSWorkspace.shared.runningApplications.compactMap { app -> URL? in
             guard app.activationPolicy == .regular, let url = app.bundleURL,
-                  names.contains(url.deletingPathExtension().lastPathComponent.lowercased())
+                  names.contains(url.deletingPathExtension().lastPathComponent.lowercased().replacingOccurrences(of: " ", with: ""))
             else { return nil }
             return url
         }

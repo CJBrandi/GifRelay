@@ -20,6 +20,16 @@ struct DiscordExport: Codable {
             return urls
         }
 
+        var expiredAttachment: Bool {
+            guard let src, let link = URL(string: src),
+                  ["media.discordapp.net", "cdn.discordapp.com"].contains(link.host),
+                  link.path.hasPrefix("/attachments/"),
+                  let hex = URLComponents(url: link, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first(where: { $0.name == "ex" })?.value,
+                  let seconds = UInt64(hex, radix: 16) else { return false }
+            return TimeInterval(seconds) <= Date.now.timeIntervalSince1970
+        }
+
         static func originalMedia(_ link: URL) -> URL? {
             if link.host == "media.discordapp.net", link.path.hasPrefix("/attachments/"),
                var parts = URLComponents(url: link, resolvingAgainstBaseURL: false) {
@@ -38,6 +48,21 @@ struct DiscordExport: Codable {
                     .appendingPathComponent(String(id)).appendingPathComponent("tenor.mp4")
             }
             return nil
+        }
+    }
+
+    // Renew signed sources without adding favorites from a different list or changing order.
+    static func renewing(_ saved: [Favorite], from current: [Favorite]) -> [Favorite] {
+        let fresh = Dictionary(current.map { ($0.url, $0) }, uniquingKeysWith: { first, _ in first })
+        return saved.map { favorite in
+            guard favorite.expiredAttachment, let replacement = fresh[favorite.url],
+                  !replacement.expiredAttachment, let src = replacement.src,
+                  let source = URL(string: src), source.scheme == "https",
+                  source.path == URL(string: favorite.src ?? "")?.path,
+                  ["media.discordapp.net", "cdn.discordapp.com"].contains(source.host),
+                  let query = URLComponents(url: source, resolvingAgainstBaseURL: false)?.queryItems,
+                  Set(query.map(\.name)).isSuperset(of: ["ex", "is", "hm"]) else { return favorite }
+            return Favorite(url: favorite.url, src: src, order: favorite.order)
         }
     }
 

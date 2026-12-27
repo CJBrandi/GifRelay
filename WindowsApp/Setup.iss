@@ -1,7 +1,7 @@
 [Setup]
 AppId=GifRelay
 AppName=GifRelay
-AppVersion=1.2.1
+AppVersion=1.2.2
 DefaultDirName={localappdata}\Programs\GifRelay
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

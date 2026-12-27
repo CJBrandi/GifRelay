@@ -23,6 +23,8 @@ static class ProfileTest
                 byte[] record = [1, .. new byte[7], 1, 0, 0, 0, 1, (byte)key.Length, .. key, (byte)value.Length, .. value];
                 File.WriteAllBytes(file, [0, 0, 0, 0, (byte)record.Length, 0, 1, .. record]);
                 var profile = DiscordProfile.Find(root.FullName).Single(p => p.Name == name);
+                var chosen = DiscordProfile.FromFolder(Path.Combine(root.FullName, name.ToLowerInvariant())).Single();
+                if (chosen.Read() == null) throw new Exception($"Failed to load chosen folder {name}");
                 if (profile.Read()?.favorites.Single() is not { order: 7, url: "https://example.org/cat.gif" })
                     throw new Exception($"Failed to load {name}");
                 byte[] deletion = [2, .. new byte[7], 1, 0, 0, 0, 0, (byte)key.Length, .. key];

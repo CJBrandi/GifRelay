@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using System.Threading.Channels;
 using Windows.Networking.ServiceDiscovery.Dnssd;
 using Windows.Networking.Sockets;
 
@@ -10,12 +11,11 @@ static class Sync
     public static async Task Send(byte[] data, Func<string, bool> approve, CancellationToken stop, Action<ushort>? ready = null)
     {
         using var listener = new StreamSocketListener();
-        var pending = new TaskCompletionSource<StreamSocket>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var connections = Channel.CreateBounded<StreamSocket>(4);
         listener.ConnectionReceived += (_, args) =>
         {
-            if (!pending.TrySetResult(args.Socket)) args.Socket.Dispose();
+            if (!connections.Writer.TryWrite(args.Socket)) args.Socket.Dispose();
         };
-        using var registration = stop.Register(() => pending.TrySetCanceled(stop));
         try
         {
             await listener.BindServiceNameAsync("0");
@@ -26,21 +26,28 @@ static class Sync
                 throw new IOException($"Could not advertise Wi-Fi Sync ({result.Status}).");
 
             ready?.Invoke(port);
-            var phone = await pending.Task;
-            using var input = phone.InputStream.AsStreamForRead();
-            using var output = phone.OutputStream.AsStreamForWrite();
-            await Transfer(input, output, data, approve, stop);
+            while (true)
+            {
+                using var phone = await connections.Reader.ReadAsync(stop);
+                using var input = phone.InputStream.AsStreamForRead();
+                using var output = phone.OutputStream.AsStreamForWrite();
+                string name;
+                try { name = await ReadName(input, stop); }
+                catch (Exception) when (!stop.IsCancellationRequested) { continue; }
+                await Transfer(name, input, output, data, approve, stop);
+                break;
+            }
             GC.KeepAlive(service);
         }
         finally
         {
-            if (!pending.TrySetCanceled() && pending.Task.IsCompletedSuccessfully)
-                pending.Task.Result.Dispose();
+            connections.Writer.TryComplete();
+            while (connections.Reader.TryRead(out var unused)) unused.Dispose();
         }
     }
 
     // Matches Shared/SyncFrame.swift. The phone sends its name, then acknowledges the saved list.
-    internal static async Task Transfer(Stream input, Stream output, byte[] data, Func<string, bool> approve, CancellationToken stop)
+    static async Task<string> ReadName(Stream input, CancellationToken stop)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
         timeout.CancelAfter(TimeSpan.FromSeconds(20));
@@ -54,9 +61,15 @@ static class Sync
         if (string.IsNullOrWhiteSpace(name) || name.Any(c => char.IsControl(c) ||
             char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format))
             throw new InvalidDataException("Invalid device name.");
+        return name;
+    }
 
-        timeout.CancelAfter(TimeSpan.FromSeconds(90));
+    internal static async Task Transfer(string name, Stream input, Stream output, byte[] data, Func<string, bool> approve, CancellationToken stop)
+    {
         if (!approve(name)) throw new OperationCanceledException();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        timeout.CancelAfter(TimeSpan.FromSeconds(90));
+        var header = new byte[4];
         BinaryPrimitives.WriteInt32BigEndian(header, data.Length);
         await output.WriteAsync(header, timeout.Token);
         await output.WriteAsync(data, timeout.Token);
