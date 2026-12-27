@@ -53,9 +53,8 @@ struct DiscordExport: Codable {
     static func normalized(_ favorites: [Favorite]) throws -> [Favorite] {
         var seen = Set<String>()
         let sorted = favorites.sorted { ($0.order ?? 0) > ($1.order ?? 0) }
-        let unique = sorted.filter { seen.insert($0.url).inserted }
-        guard !unique.isEmpty, unique.count <= GIFLibrary.maxEntries,
-              unique.allSatisfy({ validURL($0.url) }) else { throw ImportError.invalidExport }
+        let unique = sorted.filter { validURL($0.url) && seen.insert($0.url).inserted }
+        guard !unique.isEmpty, unique.count <= GIFLibrary.maxEntries else { throw ImportError.invalidExport }
         return unique
     }
 

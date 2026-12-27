@@ -23,6 +23,7 @@ struct GIFLibrary: Sendable {
     static let maxLibrary = 768 * 1024 * 1024
     static let maxEntries = 2_000
     static let maxHeader = 2 * 1024 * 1024
+    private static let maxTitleBytes = 512
     private static let signature = Data("GIFRELAY1\n".utf8)
 
     var manifestURL: URL { root.appendingPathComponent("library.json") }
@@ -76,7 +77,7 @@ struct GIFLibrary: Sendable {
                   entry.id.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
                   ids.insert(entry.id).inserted,
                   (6...maxGIF).contains(entry.bytes),
-                  !entry.title.isEmpty, entry.title.utf8.count <= 512 else { throw LibraryError.invalidArchive }
+                  !entry.title.isEmpty, entry.title.utf8.count <= maxTitleBytes else { throw LibraryError.invalidArchive }
             total += entry.bytes
             guard total <= maxLibrary else { throw LibraryError.invalidArchive }
         }
@@ -165,7 +166,8 @@ struct GIFLibrary: Sendable {
         guard isGIF(data) else { throw LibraryError.invalidGIF }
         let id = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let safeTitle = String(title.prefix(120))
+        var safeTitle = String(title.prefix(120))
+        while safeTitle.utf8.count > maxTitleBytes { safeTitle.removeLast() }
         return GIFEntry(id: id, title: safeTitle.isEmpty ? "Favorite GIF" : safeTitle, bytes: data.count)
     }
 }

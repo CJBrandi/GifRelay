@@ -78,7 +78,8 @@ record DiscordProfile(string Name, string DirectoryPath, string Domain)
                     });
                     else entry.SkipLastField();
                 });
-                if (url != null && format != 0) rows.Add(new(url, source, order));
+                // Protobuf omits zero values, so a missing format is also a non-GIF favorite.
+                if (url != null && format is not (null or 0)) rows.Add(new(url, source, order));
                 if (rows.Count > 2000) throw new InvalidDataException();
             });
         });

@@ -27,7 +27,12 @@ struct OfflineSync {
         try transfer(mac.favoritesURL, to: received)
         let links = try DiscordExport.read(received)
         precondition(links.map(\.url) == [first.url, second.url])
+        let insecure = DiscordExport.Favorite(url: "http://example.invalid/c", src: nil, order: 3)
+        let secureOnly = try DiscordExport.normalized([insecure, first, second])
+        precondition(secureOnly.map(\.url) == [first.url, second.url])
         let gif = try Data(contentsOf: root.appendingPathComponent("sample.gif"))
+        let longTitle = try GIFLibrary.entry(for: gif, title: String(repeating: "कि", count: 120)).title
+        precondition(!longTitle.isEmpty && longTitle.utf8.count <= 512)
         let video = root.appendingPathComponent("sample.mp4")
         let converted = try await DiscordImport.convert(Data(contentsOf: video), file: video,
                                                         mime: "video/mp4", extension: "mp4")
@@ -95,6 +100,11 @@ struct OfflineSync {
             }, progress: { precondition($0 == 2) })
         let restored = try relaunched.read()
         precondition(remaining == 0 && restored.items.count == 2)
+        let ordered = GIFLibrary(root: root.appendingPathComponent("ordered"))
+        _ = try await ordered.syncFavorites([second], fetch: { _ in gif }, progress: { _ in })
+        _ = try await ordered.syncFavorites([first, second], fetch: { _ in converted }, progress: { _ in })
+        let order = try ordered.read()
+        precondition(order.items.map(\.id) == [first, second].compactMap { order.discordIndex?[$0.url] })
         print("Interrupted sync and checkpoint recovery passed")
         print("Link ordering, conversion, partial failure, manual merge, retry and deduplication passed")
     }

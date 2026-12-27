@@ -29,6 +29,9 @@ static class ProfileTest
                 File.WriteAllBytes(Path.Combine(path.FullName, "000002.log"), [0, 0, 0, 0, (byte)deletion.Length, 0, 1, .. deletion]);
                 if (profile.Read() != null) throw new Exception($"Read deleted settings for {name}");
             }
+            byte[] link = [10, 21, .. "https://example.org/a"u8, 18, 2, 40, 7];
+            if (DiscordProfile.Decode([18, (byte)(link.Length + 2), 10, (byte)link.Length, .. link]) != null)
+                throw new Exception("Accepted a non-GIF favorite");
             Console.WriteLine("Profile discovery, GIF decoding and settings deletion passed.");
         }
         finally { root.Delete(true); }

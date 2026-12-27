@@ -62,7 +62,7 @@ enum EquibopFavorites {
         mutating func blob() throws -> Bytes { try take(number()) }
     }
 
-    // LevelDB log records are split across 32 KiB physical blocks.
+    // LevelDB log records are split across 32 KiB physical blocks. Ignore an incomplete final write.
     private static func scanLog(_ bytes: Bytes, _ accept: (Int, Bytes) -> Void) throws {
         var file = Cursor(bytes)
         var record = [UInt8]()
@@ -74,6 +74,7 @@ enum EquibopFavorites {
                 let type = try block.little(1)
                 if type == 0 { break }
                 guard (1...4).contains(type) else { throw invalid }
+                if length > block.rest.count { break }
                 if type == 1 || type == 2 { record.removeAll(keepingCapacity: true) }
                 record += try block.take(length)
                 guard type == 1 || type == 4 else { continue }
@@ -91,7 +92,6 @@ enum EquibopFavorites {
                 record.removeAll(keepingCapacity: true)
             }
         }
-        guard record.isEmpty else { throw invalid }
     }
 
     private static func scanTable(_ bytes: Bytes, _ accept: (Int, Bytes) -> Void) throws {
@@ -198,9 +198,9 @@ enum EquibopFavorites {
                         }
                     }
                 }
-                guard format != 0 else { return }
-                guard let url, URL(string: url)?.scheme == "https",
-                      result.count < GIFLibrary.maxEntries else { throw invalid }
+                // Protobuf omits zero values, so a missing format is also a non-GIF favorite.
+                guard let format, format != 0, let url, URL(string: url)?.scheme == "https" else { return }
+                guard result.count < GIFLibrary.maxEntries else { throw invalid }
                 result.append(.init(url: url, src: src, order: order))
             }
         }

@@ -13,13 +13,12 @@ record Favorites(string format, Favorite[] favorites)
 
     public Favorites Validated()
     {
-        var list = this;
-        if (list.format != Format || list.favorites is not { Length: > 0 and <= 2000 } ||
-            list.favorites.Any(f => f == null || !IsHttps(f.url) ||
-                (!string.IsNullOrEmpty(f.src) && !IsHttps(f.src.StartsWith("//") ? "https:" + f.src : f.src))))
+        var valid = format == Format && favorites is { Length: <= 2000 }
+            ? favorites.Where(f => f != null && IsHttps(f.url)).ToArray() : [];
+        if (valid.Length == 0)
             throw new InvalidDataException("Expected a GifRelay export with 1–2,000 HTTPS favorites.");
 
-        return new(Format, list.favorites.OrderByDescending(f => f.order ?? 0).DistinctBy(f => f.url).ToArray());
+        return new(Format, valid.OrderByDescending(f => f.order ?? 0).DistinctBy(f => f.url).ToArray());
     }
 
     static bool IsHttps(string? value) => Uri.TryCreate(value, UriKind.Absolute, out var uri) &&

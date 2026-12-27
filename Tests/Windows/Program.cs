@@ -5,6 +5,7 @@ using System.Buffers.Binary;
 ProfileTest.Run();
 var list = Favorites.Parse("""
     {"format":"gifrelay-discord-v1","favorites":[
+      {"url":"http://example.org/insecure.gif","order":3},
       {"url":"https://example.org/a.gif","order":1},
       {"url":"https://example.org/a.gif","order":2}]}
     """);

@@ -20,6 +20,7 @@ private struct PhoneLibraryView: View {
     @State private var manifest: GIFManifest?
     @State private var showingPrivacy = false
     @State private var importing = false
+    @State private var pendingImports: [URL] = []
     @Environment(\.scenePhase) private var phase
     @ObservedObject private var sync = BackgroundSync.shared
     private var saving: Bool { sync.running || sync.installing }
@@ -70,10 +71,11 @@ private struct PhoneLibraryView: View {
         .onChange(of: phase, initial: true) {
             if phase == .active {
                 reload()
+                installNext()
                 sync.resumeIfNeeded()
             }
         }
-        .onChange(of: sync.running) { if !sync.running { reload() } }
+        .onChange(of: sync.running) { if !sync.running { reload(); installNext() } }
         .sheet(isPresented: $showingPrivacy) {
             NavigationStack {
                 ScrollView {
@@ -128,6 +130,9 @@ private struct PhoneLibraryView: View {
             }
             if canResume && !saving && !nearby.running, let library {
                 Button("Retry Downloads") { download(library) }
+            }
+            if sync.running && !pendingImports.isEmpty {
+                Text("Your library file will import when this sync finishes.").font(.footnote)
             }
             if let fraction = nearby.fraction, !saving { ProgressView(value: fraction) }
             if let message = status ?? nearby.status {
@@ -188,17 +193,23 @@ private struct PhoneLibraryView: View {
     }
 
     private func install(_ url: URL) {
-        guard let library, !saving else { return }
+        pendingImports.append(url)
+        installNext()
+    }
+
+    private func installNext() {
+        guard phase == .active, !saving, let library, !pendingImports.isEmpty else { return }
+        let url = pendingImports.removeFirst()
         nearby.stop()
         sync.installing = true
         status = nil
         Task {
-            defer { sync.installing = false }
             do {
                 let installed = try await Task.detached(priority: .userInitiated) {
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer {
                         if scoped { url.stopAccessingSecurityScopedResource() }
+                        Self.removeInboxCopy(url)
                     }
                     return try library.install(from: url)
                 }.value
@@ -207,6 +218,15 @@ private struct PhoneLibraryView: View {
             } catch {
                 status = error.localizedDescription
             }
+            sync.installing = false
+            if pendingImports.isEmpty { sync.resumeIfNeeded() } else { installNext() }
         }
+    }
+
+    // iOS copies opened files into Documents/Inbox and leaves cleanup to the app.
+    nonisolated private static func removeInboxCopy(_ url: URL) {
+        let inbox = URL.documentsDirectory.appendingPathComponent("Inbox").resolvingSymlinksInPath().path + "/"
+        guard url.resolvingSymlinksInPath().path.hasPrefix(inbox) else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 }

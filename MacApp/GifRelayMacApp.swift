@@ -484,6 +484,7 @@ private final class MacLibrary: ObservableObject {
         run("Preparing links…") {
             try DiscordExport.write(self.links, to: url)
             self.wifiSync.start(archive: url)
+            self.status = nil
         }
     }
 
@@ -508,6 +509,7 @@ private final class MacLibrary: ObservableObject {
         Task {
             defer { busy = false }
             do { try await work() }
+            catch is CancellationError { status = nil }
             catch {
                 status = error.localizedDescription
             }

@@ -14,6 +14,7 @@ enum DiscordImport {
         }
         var seen = Set<URL>()
         var lastError: Error = ImportError.unavailable
+        var networkFailed = false
         for url in urls where seen.insert(url).inserted {
             do {
                 var request = URLRequest(url: url, timeoutInterval: 20)
@@ -28,11 +29,25 @@ enum DiscordImport {
                 return try await convert(bytes, file: file, mime: http.mimeType ?? "", extension: url.pathExtension)
             } catch {
                 try Task.checkCancellation()
-                if let network = error as? URLError, network.interruptsSync { throw network }
+                if let network = error as? URLError {
+                    if network.interruptsSync { throw network }
+                    networkFailed = true
+                }
                 lastError = error
             }
         }
+        // A dead host and a dropped connection can fail alike. Only the latter should pause the sync.
+        if networkFailed, await !online(session) {
+            try Task.checkCancellation()
+            throw URLError(.networkConnectionLost)
+        }
         throw lastError
+    }
+
+    private static func online(_ session: URLSession) async -> Bool {
+        let request = URLRequest(url: URL(string: "https://www.apple.com/library/test/success.html")!, timeoutInterval: 10)
+        guard let (data, response) = try? await session.data(for: request) else { return false }
+        return (response as? HTTPURLResponse)?.statusCode == 200 && String(decoding: data, as: UTF8.self).contains("Success")
     }
 
     static func convert(_ bytes: Data, file: URL, mime: String, extension ext: String) async throws -> Data {
@@ -143,6 +158,16 @@ extension GIFLibrary {
         var items = manifest.items
         var total = items.reduce(0) { $0 + $1.bytes }
         var failed = resume.failed
+        // Keep favorites newest first, followed by files added another way.
+        func save() throws {
+            let saved = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+            var seen = Set<String>()
+            let ordered = favorites.compactMap { index[$0.url] }.filter { seen.insert($0).inserted }.compactMap { saved[$0] }
+            items = ordered + items.filter { !seen.contains($0.id) }
+            guard items != manifest.items || index != manifest.discordIndex else { return }
+            manifest = GIFManifest(items: items, updated: .now, discordIndex: index, manualIDs: manifest.manualIDs)
+            try commit(manifest)
+        }
         for (offset, favorite) in favorites.enumerated().dropFirst(resume.next) {
             try Task.checkCancellation()
             if offset > resume.next {
@@ -177,9 +202,9 @@ extension GIFLibrary {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             try data.write(to: url(for: entry), options: .atomic)
             index[favorite.url] = entry.id
-            manifest = GIFManifest(items: items, updated: .now, discordIndex: index, manualIDs: manifest.manualIDs)
-            try commit(manifest)
+            try save()
         }
+        try save()
         return failed
     }
 }
