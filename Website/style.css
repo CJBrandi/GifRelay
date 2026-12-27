@@ -102,11 +102,21 @@ i {
   font-weight: bold;
   transition: transform 0.15s;
 }
+.downloads {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.downloads img {
+  display: block;
+}
 .cta {
   background: #ad97ff;
   width: fit-content;
-  padding: 15px 26px;
-  gap: 22px;
+  padding: 14px 20px;
+  gap: 12px;
+  font-size: 16px;
 }
 .cta span {
   font-size: 27px;
@@ -217,12 +227,6 @@ footer {
 #faq {
   padding: 70px 0 90px;
 }
-small {
-  font: bold 14px monospace;
-  color: #603bcd;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
 h2 {
   font-size: clamp(42px, 5vw, 62px);
   margin: 12px 0 45px;
@@ -331,13 +335,6 @@ details[open] summary {
     font-size: 17px;
   }
 }
-small {
-  display: block;
-  margin-top: 18px;
-  color: #484551;
-  font-size: 15px;
-}
-small a,
 details a {
   text-decoration: underline;
   text-underline-offset: 3px;
