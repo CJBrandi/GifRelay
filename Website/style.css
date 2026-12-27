@@ -339,3 +339,34 @@ details a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.privacy {
+  max-width: 680px;
+  margin: clamp(40px, 7vw, 84px) auto;
+  overflow-wrap: anywhere;
+}
+.privacy h1 {
+  font-size: clamp(40px, 10vw, 76px);
+}
+.privacy time {
+  display: block;
+  margin-top: 12px;
+  color: #605b69;
+  font-size: 15px;
+}
+.privacy h2 {
+  font-size: clamp(26px, 4vw, 34px);
+  margin: 40px 0 16px;
+  letter-spacing: -0.04em;
+}
+.privacy p {
+  width: 100%;
+  max-width: none;
+  margin: 16px 0;
+  font-size: inherit;
+}
+.privacy a {
+  color: #5735c5;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
