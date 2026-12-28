@@ -1,8 +1,10 @@
 name: Windows
 on:
   push:
+    branches: ['**']    # release.yml calls this for tags
     paths: ['WindowsApp/**', 'Tests/Windows/**', '.github/workflows/windows.yml']
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:

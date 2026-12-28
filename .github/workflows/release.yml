@@ -1,0 +1,88 @@
+name: Release
+# A tag like v1.3.0 builds both desktop apps, notarizes the Mac one and puts them into a draft release.
+on:
+  push:
+    tags: ['v[0-9]*']
+permissions:
+  contents: read
+jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+  mac:
+    runs-on: xcode-27       # macos-latest has an older Xcode that cannot compile the app
+    timeout-minutes: 60
+    environment: release    # holds the certificate, for version tags only
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import the certificate
+        env:
+          CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          password="$(openssl rand -hex 24)"
+          printf %s "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+      - name: Build and sign
+        run: |
+          xcodebuild -version
+          xcodebuild -project GifRelay.xcodeproj -scheme GifRelayMac -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath Builds/mac -quiet \
+            ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Developer ID Application' \
+            DEVELOPMENT_TEAM=MP9V9JRN6R OTHER_CODE_SIGN_FLAGS=--timestamp CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build
+          app=Builds/mac/Build/Products/Release/GifRelay.app
+          codesign --verify --deep --strict "$app"
+          for chip in arm64 x86_64; do lipo -archs "$app/Contents/MacOS/GifRelay" | grep -qw "$chip"; done
+          version="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then echo "The tag is $GITHUB_REF_NAME, but the app is $version"; exit 1; fi
+      - name: Notarize
+        env:
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          app=Builds/mac/Build/Products/Release/GifRelay.app
+          key="$RUNNER_TEMP/notary.p8"
+          login=(--key "$key" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
+          printf '%s\n' "$NOTARY_KEY" > "$key"
+          ditto -c -k --norsrc --keepParent "$app" "$RUNNER_TEMP/submit.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/submit.zip" "${login[@]}" --wait --output-format json > answer.json
+          cat answer.json
+          if [ "$(plutil -extract status raw answer.json)" != Accepted ]; then
+            xcrun notarytool log "$(plutil -extract id raw answer.json)" "${login[@]}"
+            exit 1
+          fi
+          xcrun stapler staple "$app"
+          spctl --assess --type execute --verbose "$app"
+          ditto -c -k --norsrc --keepParent "$app" Builds/GifRelay-macOS-universal.zip
+      - name: Remove the certificate and the key
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/certificate.p12"
+          security delete-keychain "$RUNNER_TEMP/release.keychain-db" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GifRelay-macOS
+          path: Builds/GifRelay-macOS-universal.zip
+  draft:
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" out/GifRelay-macOS-universal.zip out/GifRelay-Setup-x64.exe --draft --verify-tag --title "GifRelay ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

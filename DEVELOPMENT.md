@@ -20,6 +20,10 @@ dotnet run --project Tests/Windows  # Run on Windows
 
 Windows reads the saved GIF settings directly from the selected Discord profile. The tests use synthetic profiles to check discovery, decoding and deletion. The network test registers the sync service, rejects an unapproved transfer and checks the payload and acknowledgment over loopback.
 
+## Release
+
+Set the Mac version in `project.yml`, run `xcodegen generate`, set the Windows version to match and push. Then push a tag with the same version, such as `v1.3.0`. GitHub builds both desktop apps, signs the Mac app, has Apple notarize it and creates a draft release with both files. Do not create the release by hand first.
+
 ## Offline Mac checks
 
 With only Equibop running, these checks exercise discovery, the actual local Equibop cache and the secondary JavaScript reader with simulated settings. They do not launch a client or fetch media.
