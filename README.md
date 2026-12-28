@@ -2,13 +2,13 @@
 
 Send your Discord favorites as GIF attachments in iMessage. GifRelay copies the links from your computer over Wi-Fi. Your iPhone downloads the files, so the picker works even when your computer is off.
 
-[Download for Mac or Windows](https://github.com/CJBrandi/GifRelay/releases/latest) · [Set up the iPhone app](DEVELOPMENT.md#install)
+[Download for Mac or Windows](https://github.com/CJBrandi/GifRelay/releases/latest) · [Get the iPhone app](https://apps.apple.com/app/id6852172353)
 
 ## What you need
 
 - **Mac** — macOS 14 or later, Intel or Apple silicon. Unzip GifRelay and move it to Applications.
 - **Windows** — Windows 10 version 2004 or later on x64, including Windows 11. Run `GifRelay-Setup-x64.exe` and click **Install**. GifRelay opens automatically.
-- **iPhone** — iOS 17 or later. Installing the phone app and its Messages extension requires Xcode on a Mac, even if you sync from Windows.
+- **iPhone** — iOS 17 or later. Install GifRelay from the [App Store](https://apps.apple.com/app/id6852172353). It includes the Messages picker.
 
 ## Send a GIF
 

@@ -2,7 +2,7 @@
 
 ## Install
 
-Open `GifRelay.xcodeproj` in Xcode on a Mac. You can skip building the desktop app if you downloaded it from Releases.
+To use GifRelay without building it, get the iPhone app from the [App Store](https://apps.apple.com/app/id6852172353). To build it, open `GifRelay.xcodeproj` in Xcode on a Mac. You can skip building the desktop app if you downloaded it from Releases.
 
 1. For both **GifRelayPhone** and **GifRelayMessages**, choose the same Apple development team and enable the same App Group in **Signing & Capabilities**. The default is `group.com.cjbrandi.gifrelay`. If you use a different identifier, update the project-wide `GIFRELAY_APP_GROUP` build setting and both targets’ App Group settings.
 2. With your iPhone connected, run the **GifRelayPhone** scheme on iOS 17 or later. Xcode installs the Messages extension with the phone app.
