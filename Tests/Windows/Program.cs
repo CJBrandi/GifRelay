@@ -16,6 +16,13 @@ foreach (var (link, expired) in new[] {
     ("https://cdn.discordapp.com/attachments/1/2/a.gif?ex=ffffffff&is=2&hm=3", false),
     ("https://example.org/attachments/a.gif?ex=1", false) })
     if (new Favorite("https://example.org/a", link, 1).Expired() != expired) throw new Exception($"Wrong expiry for {link}");
+foreach (var (link, preview) in new[] {
+    ("https://media.tenor.com/abcdefghAAAPo/cat.mp4", "https://media.tenor.com/abcdefghAAAAM/preview.gif"),
+    ("https://media1.giphy.com/media/xyz/giphy.gif", "https://i.giphy.com/media/xyz/200w.gif"),
+    ("//cdn.discordapp.com/attachments/1/2/a.gif?ex=1&width=900", "https://media.discordapp.net/attachments/1/2/a.gif?ex=1&format=gif&width=320&height=240"),
+    ("https://example.org/a.gif", "https://example.org/a.gif") })
+    if (Media.Previews(new Favorite("https://example.org/a", link, 1)).First().AbsoluteUri != preview) throw new Exception($"Wrong preview for {link}");
+if (Media.Title(new Favorite("https://example.org/happy-cat_dance.gif", null, 1)) != "happy cat dance") throw new Exception("Wrong title");
 var payload = list.Encode();
 byte[] name = [0, 0, 0, 6, .. "iPhone"u8];
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));

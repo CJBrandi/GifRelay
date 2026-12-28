@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace GifRelay;
 
@@ -23,7 +24,7 @@ record Favorites(string format, Favorite[] favorites)
     public const int Limit = 2 * 1024 * 1024;
 
     public static Favorites Parse(string json) =>
-        JsonSerializer.Deserialize<Favorites>(json)?.Validated() ?? throw new InvalidDataException();
+        JsonSerializer.Deserialize(json, FavoritesJson.Default.Favorites)?.Validated() ?? throw new InvalidDataException();
 
     public Favorites Validated()
     {
@@ -40,8 +41,11 @@ record Favorites(string format, Favorite[] favorites)
 
     public byte[] Encode()
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(this);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(this, FavoritesJson.Default.Favorites);
         if (bytes.Length > Limit) throw new InvalidDataException("The list exceeds 2 MiB.");
         return bytes;
     }
 }
+
+[JsonSerializable(typeof(Favorites))]
+partial class FavoritesJson : JsonSerializerContext;

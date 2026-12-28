@@ -14,8 +14,15 @@ SetupIconFile=GifRelay.ico
 UninstallDisplayIcon={app}\GifRelay.exe
 OutputDir=..\Builds
 OutputBaseFilename=GifRelay-Setup-x64
-Compression=lzma2/fast
+Compression=lzma2/max
 SolidCompression=yes
+
+; Versions through 1.2.1 installed the .NET runtime beside the app.
+[InstallDelete]
+Type: files; Name: "{app}\*.dll"
+Type: files; Name: "{app}\*.json"
+Type: filesandordirs; Name: "{app}\??"
+Type: filesandordirs; Name: "{app}\??-*"
 
 [Files]
 Source: "..\Builds\windows\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion; Excludes: "*.pdb"

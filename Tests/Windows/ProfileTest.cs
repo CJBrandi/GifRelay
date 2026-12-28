@@ -11,7 +11,9 @@ static class ProfileTest
             foreach (var (name, sub, domain) in new[] {
                 ("Discord", "", "discord.com"), ("DiscordCanary", "", "canary.discord.com"),
                 ("DiscordPTB", "", "ptb.discord.com"), ("Equibop", "sessionData", "discord.com"),
-                ("Vesktop", "sessionData", "discord.com") })
+                ("Vesktop", "sessionData", "discord.com"),
+                ("DiscordDevelopment", "", "canary.discord.com"),
+                ("Dorion", "profiles/default/webdata/EBWebView/Default", "discord.com") })
             {
                 var path = Directory.CreateDirectory(Path.Combine(root.FullName, name, sub, "Local Storage", "leveldb"));
                 var file = Path.Combine(path.FullName, "000001.log");
@@ -31,6 +33,10 @@ static class ProfileTest
                 File.WriteAllBytes(Path.Combine(path.FullName, "000002.log"), [0, 0, 0, 0, (byte)deletion.Length, 0, 1, .. deletion]);
                 if (profile.Read() != null) throw new Exception($"Read deleted settings for {name}");
             }
+            Directory.CreateDirectory(Path.Combine(root.FullName, "Packages", "Store.Discord_1", "LocalCache", "Roaming",
+                "discord", "Local Storage", "leveldb"));
+            if (DiscordProfile.FindPackaged(root.FullName).Single().Name != "Discord")
+                throw new Exception("Missed the Microsoft Store profile");
             byte[] link = [10, 21, .. "https://example.org/a"u8, 18, 2, 40, 7];
             if (DiscordProfile.Decode([18, (byte)(link.Length + 2), 10, (byte)link.Length, .. link]) != null)
                 throw new Exception("Accepted a non-GIF favorite");

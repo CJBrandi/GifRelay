@@ -17,6 +17,15 @@ record DiscordProfile(string Name, string DirectoryPath, string Domain)
         }
     }
 
+    // Microsoft Store apps have their roaming data redirected into their package folder.
+    public static IEnumerable<DiscordProfile> FindPackaged(string local)
+    {
+        var packages = Path.Combine(local, "Packages");
+        return Directory.Exists(packages)
+            ? Directory.EnumerateDirectories(packages).SelectMany(p => Find(Path.Combine(p, "LocalCache", "Roaming")))
+            : [];
+    }
+
     public static IEnumerable<DiscordProfile> FromFolder(string directory)
     {
         string client = Path.GetFileName(directory);
@@ -26,7 +35,12 @@ record DiscordProfile(string Name, string DirectoryPath, string Domain)
             "discordcanary" => "canary.discord.com",
             _ => "discord.com"
         };
-        foreach (string sub in new[] { "sessionData", "", "Default", "userData" })
+        // Dorion keeps a WebView2 profile in each of its own profiles.
+        var profiles = Path.Combine(directory, "profiles");
+        var nested = Directory.Exists(profiles)
+            ? Directory.EnumerateDirectories(profiles).Select(p => Path.Combine(p, "webdata", "EBWebView", "Default")) : [];
+        foreach (string sub in new[] { "sessionData", "", "Default", "userData",
+            Path.Combine("webdata", "EBWebView", "Default") }.Concat(nested))
         {
             var path = Path.Combine(directory, sub, "Local Storage", "leveldb");
             if (Directory.Exists(path)) yield return new(client, path, domain);
@@ -35,7 +49,7 @@ record DiscordProfile(string Name, string DirectoryPath, string Domain)
 
     public Favorites? Read()
     {
-        var data = DiscordCache.Read(DirectoryPath, Domain);
+        var data = ReadCache();
         if (data is not { Length: > 1 }) return null;
         var encoding = data[0] == 1 ? Encoding.Latin1 : Encoding.Unicode;
         using var json = JsonDocument.Parse(encoding.GetString(data, 1, data.Length - 1));
@@ -43,6 +57,26 @@ record DiscordProfile(string Name, string DirectoryPath, string Domain)
             !state.TryGetProperty("2", out var settings) || !settings.TryGetProperty("proto", out var proto))
             return null;
         return Decode(proto.GetBytesFromBase64());
+    }
+
+    public DateTime LastUsed => new DirectoryInfo(DirectoryPath).EnumerateFiles()
+        .Select(f => f.LastWriteTimeUtc).DefaultIfEmpty().Max();
+
+    // Discord can replace database files while they are being read.
+    byte[]? ReadCache()
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return new[] { Domain, "discord.com", "ptb.discord.com", "canary.discord.com" }.Distinct()
+                    .Select(domain => DiscordCache.Read(DirectoryPath, domain)).FirstOrDefault(data => data != null);
+            }
+            catch (Exception e) when (attempt < 4 && e is (IOException or InvalidDataException))
+            {
+                Thread.Sleep(250);
+            }
+        }
     }
 
     static void Fields(byte[] message, Action<uint, CodedInputStream> visit)

@@ -14,8 +14,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet publish WindowsApp -c Release --self-contained -o Builds/windows
-      - run: dotnet run --project Tests/Windows
+      - run: dotnet publish WindowsApp -c Release -o Builds/windows
+      - run: dotnet publish Tests/Windows -c Release -o Builds/tests
+      - run: Builds/tests/SyncTest.exe
       - name: Build the installer
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp WindowsApp\Setup.iss
